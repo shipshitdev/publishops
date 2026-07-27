@@ -33,6 +33,18 @@ temporary_environment="$(mktemp "${environment_directory}/production.env.XXXXXX"
 artifact_file="$(mktemp "${artifact_directory}/relaypress-api.XXXXXX.tar.gz")"
 trap 'rm -f "$temporary_environment" "$artifact_file"' EXIT
 
+reclaim_docker_space() {
+  echo "Docker disk usage before reclaim:"
+  docker system df || true
+  docker container prune -f || true
+  docker builder prune -f || true
+  docker image prune -f || true
+  docker image prune -af --filter "until=24h" || true
+  docker network prune -f || true
+  echo "Docker disk usage after reclaim:"
+  docker system df || true
+}
+
 parameter_rows="$(
   aws ssm get-parameters-by-path \
     --path "$parameter_path" \
@@ -95,6 +107,7 @@ printf '%s\n' \
   >>"$temporary_environment"
 install -m 600 "$temporary_environment" "$environment_file"
 
+reclaim_docker_space
 docker network inspect "$network" >/dev/null
 aws s3 cp \
   "s3://${artifact_bucket}/${image_key}" \
