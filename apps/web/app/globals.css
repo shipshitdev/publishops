@@ -88,8 +88,8 @@
   }
 
   ::selection {
-    background: #c63a1f;
-    color: #fffaf2;
+    background: #e7b9ad;
+    color: var(--text-primary);
   }
 }
 
