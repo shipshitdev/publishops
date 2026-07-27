@@ -14,7 +14,7 @@ Live production:
 
 - Publication: `https://publishops.dev`
 - Operator: `https://app.publishops.dev`
-- API: `https://api.shipshit.dev`
+- API: `https://api.publishops.dev`
 
 ## Safe demo
 
@@ -151,8 +151,8 @@ The MVP deliberately excludes SMTP infrastructure, an ad network, referrals, aut
 
 The two Next.js frontends deploy to Vercel. The API intentionally does not.
 It runs as a resource-limited, non-root Docker container on the existing
-`api.shipshit.dev` EC2 host, behind the shared Caddy TLS proxy. Production state
+shared shipshit.dev EC2 host, behind the shared Caddy TLS proxy. Production state
 lives in a dedicated PostgreSQL database and role on the encrypted private
-`api-shipshit-dev` RDS instance. The existing `relaypress` database, container,
-IAM, artifact, and SSM identifiers are intentionally retained as stable internal
-infrastructure names; they are not part of the public PublishOps contract.
+`api-shipshit-dev` RDS instance. The API container is named
+`api-publishops-dev`; the existing `relaypress` database, IAM, artifact, and SSM
+identifiers remain stable internal infrastructure names.
