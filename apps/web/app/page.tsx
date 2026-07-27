@@ -3,6 +3,24 @@ import { SubscribeForm } from './components/subscribe-form';
 import { formatIssueDate, getPublishedIssues } from './lib/publication';
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3001';
+const deliveryStack = [
+  { label: 'Editorial state', value: 'PublishOps', className: '' },
+  {
+    label: 'Delivery',
+    value: 'Resend',
+    className: 'border-t border-border sm:border-t-0 sm:border-l',
+  },
+  {
+    label: 'Membership',
+    value: 'Stripe',
+    className: 'border-t border-border lg:border-t-0 lg:border-l',
+  },
+  {
+    label: 'Final authority',
+    value: 'Human',
+    className: 'border-t border-border sm:border-l lg:border-t-0',
+  },
+] as const;
 
 export default async function LandingPage() {
   const issues = await getPublishedIssues();
@@ -13,47 +31,61 @@ export default async function LandingPage() {
       <SiteHeader />
 
       <section className="border-b border-border">
-        <div className="mx-auto grid max-w-[1320px] lg:grid-cols-[1fr_390px]">
-          <div className="reveal border-border px-5 py-16 md:px-10 md:py-24 lg:border-r lg:py-32">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
-              Independent field notes / Issue 01
-            </p>
-            <h1 className="mt-8 max-w-5xl font-serif text-[clamp(4rem,10vw,9.5rem)] font-medium leading-[0.82] tracking-[-0.065em]">
-              Software for the people building after software.
-            </h1>
-            <p className="mt-10 max-w-2xl font-serif text-2xl leading-[1.35] text-secondary md:text-3xl">
-              PublishOps is a publication about agents—and the first publication operated through an
-              API built for them.
-            </p>
-          </div>
-          <aside className="flex flex-col justify-end bg-secondary px-5 py-10 md:px-10 lg:py-14">
-            <div className="border-t-2 border-text-primary pt-5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-                Delivery stack
+        <div className="mx-auto max-w-[1320px] px-5 py-16 md:px-10 md:py-24 lg:py-28">
+          <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16 xl:gap-24">
+            <div className="reveal">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+                The publication API for agents
               </p>
-              <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 text-sm">
-                <div>
-                  <dt className="text-muted">Editorial state</dt>
-                  <dd className="mt-1 font-semibold">PublishOps</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">Delivery</dt>
-                  <dd className="mt-1 font-semibold">Resend</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">Membership</dt>
-                  <dd className="mt-1 font-semibold">Stripe</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">Authority</dt>
-                  <dd className="mt-1 font-semibold">Human</dd>
-                </div>
-              </dl>
+              <h1 className="mt-7 max-w-[860px] font-serif text-[clamp(3.75rem,7vw,6.5rem)] font-medium leading-[0.9] tracking-[-0.055em]">
+                Publish with agents. Keep humans in control.
+              </h1>
+              <p className="mt-8 max-w-2xl font-serif text-2xl leading-[1.4] text-secondary md:text-[1.75rem]">
+                A field guide to agent-operated companies, published through the same API-first
+                editorial system it covers.
+              </p>
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <a
+                  href="/#protocol"
+                  className="inline-flex min-h-12 items-center bg-accent px-5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-accent-foreground transition hover:bg-accent-hover"
+                >
+                  See how it works
+                </a>
+                <a
+                  href={appUrl}
+                  className="inline-flex min-h-12 items-center border border-border-strong px-5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition hover:border-accent hover:text-accent"
+                >
+                  Open operator
+                </a>
+              </div>
             </div>
-            <div className="mt-12">
-              <SubscribeForm compact />
-            </div>
-          </aside>
+
+            <aside className="border border-border-strong bg-secondary p-6 md:p-8">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+                Get the next field note
+              </p>
+              <h2 className="mt-4 font-serif text-4xl leading-[1.02] tracking-[-0.04em]">
+                One useful edition. No feed to manage.
+              </h2>
+              <p className="mt-4 text-sm leading-6 text-secondary">
+                Research notes on agents, publishing infrastructure, and accountable automation.
+              </p>
+              <div className="mt-7">
+                <SubscribeForm />
+              </div>
+            </aside>
+          </div>
+
+          <dl className="mt-16 grid border-y border-border-strong sm:grid-cols-2 lg:grid-cols-4">
+            {deliveryStack.map(({ label, value, className }) => (
+              <div key={label} className={`py-5 sm:px-5 lg:px-6 ${className}`}>
+                <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                  {label}
+                </dt>
+                <dd className="mt-2 text-sm font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

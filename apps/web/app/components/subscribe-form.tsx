@@ -3,11 +3,10 @@
 import { useState } from 'react';
 
 type SubscribeFormProps = {
-  compact?: boolean;
   paid?: boolean;
 };
 
-export function SubscribeForm({ compact = false, paid = false }: SubscribeFormProps) {
+export function SubscribeForm({ paid = false }: SubscribeFormProps) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'working' | 'success' | 'error'>('idle');
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -52,10 +51,7 @@ export function SubscribeForm({ compact = false, paid = false }: SubscribeFormPr
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className={compact ? 'flex max-w-lg flex-col gap-2 sm:flex-row' : 'flex flex-col gap-3'}
-    >
+    <form onSubmit={submit} className="flex flex-col gap-3">
       <label className="sr-only" htmlFor={paid ? 'paid-email' : 'free-email'}>
         Email address
       </label>
@@ -67,7 +63,7 @@ export function SubscribeForm({ compact = false, paid = false }: SubscribeFormPr
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder="you@company.com"
-        className="min-h-12 flex-1 border border-border-strong bg-elevated px-4 font-sans text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+        className="min-h-12 min-w-0 flex-1 border border-border-strong bg-elevated px-4 font-sans text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
       />
       <button
         type="submit"
