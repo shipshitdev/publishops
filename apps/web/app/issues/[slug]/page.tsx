@@ -34,7 +34,7 @@ export default async function IssuePage({ params }: IssuePageProps) {
             </div>
             <div className="px-5 py-14 md:px-10 md:py-20">
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
-                RelayPress / Field note
+                PublishOps / Field note
               </p>
               <h1 className="mt-8 max-w-5xl font-serif text-[clamp(4rem,9vw,8.5rem)] font-medium leading-[0.85] tracking-[-0.06em]">
                 {issue.title}

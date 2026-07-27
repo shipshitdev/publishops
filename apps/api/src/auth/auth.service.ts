@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { toNodeHandler } from 'better-auth/node';
 import type { RequestHandler } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
-import { createRelayPressAuth, type RelayPressAuth } from './auth.config';
+import { createPublishOpsAuth, type PublishOpsAuth } from './auth.config';
 
 export type OperatorSession = {
   session: {
@@ -19,7 +19,7 @@ export type OperatorSession = {
 
 @Injectable()
 export class AuthService {
-  private readonly auth: RelayPressAuth | null;
+  private readonly auth: PublishOpsAuth | null;
   private readonly handler: RequestHandler | null;
 
   constructor(@Inject(PrismaService) prisma: PrismaService) {
@@ -37,7 +37,7 @@ export class AuthService {
       );
     }
 
-    this.auth = shouldEnable ? createRelayPressAuth(prisma) : null;
+    this.auth = shouldEnable ? createPublishOpsAuth(prisma) : null;
     this.handler = this.auth ? (toNodeHandler(this.auth) as unknown as RequestHandler) : null;
   }
 

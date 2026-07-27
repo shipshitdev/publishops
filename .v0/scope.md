@@ -1,8 +1,8 @@
-# relaypress
+# publishops
 
 ## Scope
 
-RelayPress is the publication API for agents: a canonical editorial control plane with structured issues, sources, revisions, human approval, Resend marketing delivery, Stripe paid subscriptions, and a polished public publication.
+PublishOps is the publication API for agents: a canonical editorial control plane with structured issues, sources, revisions, human approval, Resend marketing delivery, Stripe paid subscriptions, and a polished public publication.
 
 ## App Surfaces
 

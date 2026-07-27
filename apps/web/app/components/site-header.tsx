@@ -2,10 +2,10 @@ export function SiteHeader() {
   return (
     <header className="border-b border-border">
       <div className="mx-auto flex min-h-20 max-w-[1320px] items-center justify-between gap-5 px-5 md:px-10">
-        <a href="/" className="flex items-baseline gap-3" aria-label="RelayPress home">
-          <span className="font-serif text-3xl font-semibold tracking-[-0.045em]">RelayPress</span>
+        <a href="/" className="flex items-baseline gap-3" aria-label="PublishOps home">
+          <span className="font-serif text-3xl font-semibold tracking-[-0.045em]">PublishOps</span>
           <span className="hidden font-mono text-[10px] uppercase tracking-[0.18em] text-accent sm:inline">
-            RP / 01
+            PO / 01
           </span>
         </a>
         <nav

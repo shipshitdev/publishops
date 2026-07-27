@@ -15,7 +15,7 @@ export default function ApprovalsPage() {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL;
       if (apiUrl) {
-        const response = await fetch(`/api/relaypress/v1/issues/${issue.id}/approve`, {
+        const response = await fetch(`/api/publishops/v1/issues/${issue.id}/approve`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ actor: 'vincent' }),

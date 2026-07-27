@@ -74,7 +74,7 @@ export const activity = [
   {
     actor: 'stripe',
     action: 'activated 6 memberships',
-    target: 'RelayPress member tier',
+    target: 'PublishOps member tier',
     time: 'Fri',
     tone: 'provider',
   },

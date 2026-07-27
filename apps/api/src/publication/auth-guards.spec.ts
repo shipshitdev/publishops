@@ -5,7 +5,7 @@ import type { AuthenticatedRequest } from '../auth/request-auth';
 import { AgentTokenGuard } from './agent-token.guard';
 import { ApprovalTokenGuard } from './approval-token.guard';
 
-const originalAgentToken = process.env.RELAYPRESS_AGENT_TOKEN;
+const originalAgentToken = process.env.PUBLISHOPS_AGENT_TOKEN;
 const originalDemoMode = process.env.DEMO_MODE;
 
 const operatorSession: OperatorSession = {
@@ -53,14 +53,14 @@ function restoreEnvironment(name: string, value: string | undefined): void {
 }
 
 afterEach(() => {
-  restoreEnvironment('RELAYPRESS_AGENT_TOKEN', originalAgentToken);
+  restoreEnvironment('PUBLISHOPS_AGENT_TOKEN', originalAgentToken);
   restoreEnvironment('DEMO_MODE', originalDemoMode);
 });
 
 describe('AgentTokenGuard', () => {
   test('accepts a direct agent token without requesting an operator session', async () => {
     process.env.DEMO_MODE = 'false';
-    process.env.RELAYPRESS_AGENT_TOKEN = 'agent-secret';
+    process.env.PUBLISHOPS_AGENT_TOKEN = 'agent-secret';
     const auth = createAuthService(null);
     const guard = new AgentTokenGuard(auth);
 
@@ -72,7 +72,7 @@ describe('AgentTokenGuard', () => {
 
   test('accepts and attaches a valid operator session', async () => {
     process.env.DEMO_MODE = 'false';
-    process.env.RELAYPRESS_AGENT_TOKEN = 'agent-secret';
+    process.env.PUBLISHOPS_AGENT_TOKEN = 'agent-secret';
     const request = createRequest();
     const guard = new AgentTokenGuard(createAuthService(operatorSession));
 
@@ -82,7 +82,7 @@ describe('AgentTokenGuard', () => {
 
   test('rejects a request without a valid agent token or operator session', async () => {
     process.env.DEMO_MODE = 'false';
-    process.env.RELAYPRESS_AGENT_TOKEN = 'agent-secret';
+    process.env.PUBLISHOPS_AGENT_TOKEN = 'agent-secret';
     const guard = new AgentTokenGuard(createAuthService(null));
 
     await expect(guard.canActivate(createContext(createRequest()))).rejects.toBeInstanceOf(

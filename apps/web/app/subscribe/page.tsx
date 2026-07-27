@@ -4,7 +4,7 @@ import { SubscribeForm } from '../components/subscribe-form';
 
 export const metadata: Metadata = {
   title: 'Subscribe',
-  description: 'Join the free or member edition of RelayPress.',
+  description: 'Join the free or member edition of PublishOps.',
 };
 
 type SubscribePageProps = {

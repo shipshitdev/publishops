@@ -44,7 +44,7 @@ export default function ResetPasswordPage() {
       <Card className="w-full max-w-md border-border bg-elevated shadow-none">
         <CardContent className="p-8">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-agent">
-            RelayPress / Recovery
+            PublishOps / Recovery
           </p>
           <h1 className="mt-4 text-2xl font-semibold tracking-[-0.04em]">
             {complete ? 'Password updated' : 'Choose a new password'}

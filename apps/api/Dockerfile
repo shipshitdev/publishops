@@ -22,8 +22,8 @@ ENV NODE_ENV=production \
   PORT=3006 \
   NODE_EXTRA_CA_CERTS=/etc/ssl/certs/aws-rds-global-bundle.pem
 
-LABEL org.opencontainers.image.source="https://github.com/shipshitdev/relaypress" \
-  org.opencontainers.image.description="RelayPress agent-first publication API"
+LABEL org.opencontainers.image.source="https://github.com/shipshitdev/publishops" \
+  org.opencontainers.image.description="PublishOps agent-first publication API"
 
 ADD --checksum=sha256:e5bb2084ccf45087bda1c9bffdea0eb15ee67f0b91646106e466714f9de3c7e3 \
   https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \

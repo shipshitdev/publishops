@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { McpController } from './publication/mcp.controller';
 import { McpRequestDto } from './publication/publication.dto';
+import type { PublicationService } from './publication/publication.service';
 
 let previousDemoMode: string | undefined;
 
@@ -29,4 +30,22 @@ test('MCP request DTO metadata survives compilation for global validation', () =
     'handle',
   ) as unknown[];
   expect(parameterTypes[0]).toBe(McpRequestDto);
+});
+
+test('MCP exposes only the PublishOps tool namespace', async () => {
+  const controller = new McpController({} as PublicationService);
+  const response = await controller.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  const result = response.result as { tools: Array<{ name: string }> };
+  const names = result.tools.map((tool) => tool.name);
+
+  expect(names).toEqual([
+    'publishops_list_issues',
+    'publishops_create_issue',
+    'publishops_add_source',
+    'publishops_add_revision',
+    'publishops_request_approval',
+    'publishops_publish_issue',
+    'publishops_list_deliveries',
+  ]);
+  expect(names.every((name) => !name.startsWith('relaypress_'))).toBe(true);
 });

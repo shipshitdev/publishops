@@ -8,7 +8,7 @@ export class AppController {
   @Get()
   getStatus() {
     return {
-      name: 'RelayPress API',
+      name: 'PublishOps API',
       description: 'The publication API for agents.',
       health: '/health',
       mcp: '/mcp',

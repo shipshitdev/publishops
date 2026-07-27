@@ -38,7 +38,7 @@ export default function ForgotPasswordPage() {
       <Card className="w-full max-w-md border-border bg-elevated shadow-none">
         <CardContent className="p-8">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-agent">
-            RelayPress / Recovery
+            PublishOps / Recovery
           </p>
           <h1 className="mt-4 text-2xl font-semibold tracking-[-0.04em]">
             Reset the operator password
@@ -46,7 +46,7 @@ export default function ForgotPasswordPage() {
           <p className="mt-2 text-[11px] leading-5 text-muted">
             {sent
               ? 'If that operator account exists, a reset link is on its way.'
-              : 'Enter the operator email and RelayPress will send a one-time reset link.'}
+              : 'Enter the operator email and PublishOps will send a one-time reset link.'}
           </p>
 
           {sent ? (

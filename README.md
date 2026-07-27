@@ -1,8 +1,8 @@
-# RelayPress
+# PublishOps
 
 **The publication API for agents.**
 
-RelayPress owns editorial state, audience consent, membership entitlements, approvals, and releases. Resend delivers marketing email. Stripe owns billing. Postgres remains canonical.
+PublishOps owns editorial state, audience consent, membership entitlements, approvals, and releases. Resend delivers marketing email. Stripe owns billing. Postgres remains canonical.
 
 ## Surfaces
 
@@ -12,8 +12,8 @@ RelayPress owns editorial state, audience consent, membership entitlements, appr
 
 Live production:
 
-- Publication: `https://relaypress.vercel.app`
-- Operator: `https://relaypress-operator.vercel.app`
+- Publication: `https://publishops.dev`
+- Operator: `https://app.publishops.dev`
 - API: `https://api.shipshit.dev`
 
 ## Safe demo
@@ -51,8 +51,8 @@ Configure:
 | Key | Surface | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | API | Prisma 7 PostgreSQL connection |
-| `RELAYPRESS_AGENT_TOKEN` | API + operator server | Bearer token for agent mutations |
-| `RELAYPRESS_APPROVAL_TOKEN` | API + operator server | Separate bearer token for human approval |
+| `PUBLISHOPS_AGENT_TOKEN` | API | Bearer token for agent mutations |
+| `BETTER_AUTH_*` | API + operator server | Invite-only operator authentication |
 | `RESEND_API_KEY` | API | Resend server credential |
 | `RESEND_FROM` | API | Verified sender identity |
 | `RESEND_SEGMENT_ID` | API | Target segment for Broadcasts |
@@ -69,7 +69,7 @@ remains canonical while Resend and Stripe adapters stay in safe demo mode.
 ## Resend setup
 
 1. Verify the sending domain in the shipshit.dev Resend account.
-2. Create a RelayPress segment and set `RESEND_SEGMENT_ID`.
+2. Create a PublishOps segment and set `RESEND_SEGMENT_ID`.
 3. Set `RESEND_FROM` to a verified sender.
 4. Register `POST /webhooks/resend` for delivered, bounced, complained, and suppressed events.
 5. Store the returned signing secret as `RESEND_WEBHOOK_SECRET`.
@@ -78,7 +78,7 @@ Contacts are synchronized through the Contacts API. Releases are created through
 
 ## Stripe setup
 
-1. Create the RelayPress member product and recurring Price in the shipshit.dev Stripe account.
+1. Create the PublishOps member product and recurring Price in the shipshit.dev Stripe account.
 2. Set its ID as `STRIPE_PRICE_ID`.
 3. Register `POST /webhooks/stripe` for:
    - `checkout.session.completed`
@@ -90,7 +90,7 @@ Checkout uses Stripe-hosted subscription Checkout with automatic tax enabled. We
 
 ## Agent API
 
-Agent mutations require `Authorization: Bearer $RELAYPRESS_AGENT_TOKEN` when production mode is enabled. The approval route requires the separate `RELAYPRESS_APPROVAL_TOKEN`; it is intentionally unavailable to MCP clients.
+Agent mutations require `Authorization: Bearer $PUBLISHOPS_AGENT_TOKEN` when production mode is enabled. Human approvals require an invite-only Better Auth operator session and are intentionally unavailable to MCP clients.
 
 Core operations:
 
@@ -107,15 +107,15 @@ GET  /v1/deliveries
 
 The agent-safe portion of the workflow is available at `POST /mcp` through:
 
-- `relaypress_list_issues`
-- `relaypress_create_issue`
-- `relaypress_add_revision`
-- `relaypress_add_source`
-- `relaypress_request_approval`
-- `relaypress_publish_issue`
-- `relaypress_list_deliveries`
+- `publishops_list_issues`
+- `publishops_create_issue`
+- `publishops_add_revision`
+- `publishops_add_source`
+- `publishops_request_approval`
+- `publishops_publish_issue`
+- `publishops_list_deliveries`
 
-The MCP endpoint is stateless Streamable HTTP JSON-RPC. `relaypress_publish_issue` fails unless the current revision has a recorded human approval through the operator surface.
+The MCP endpoint is stateless Streamable HTTP JSON-RPC. `publishops_publish_issue` fails unless the current revision has a recorded human approval through the operator surface.
 
 ## Database
 
@@ -152,6 +152,7 @@ The MVP deliberately excludes SMTP infrastructure, an ad network, referrals, aut
 The two Next.js frontends deploy to Vercel. The API intentionally does not.
 It runs as a resource-limited, non-root Docker container on the existing
 `api.shipshit.dev` EC2 host, behind the shared Caddy TLS proxy. Production state
-lives in a dedicated `relaypress` database and role on the encrypted private
-`api-shipshit-dev` PostgreSQL RDS instance. Secrets live under
-`/shipshit/production/relaypress/*` in SSM Parameter Store.
+lives in a dedicated PostgreSQL database and role on the encrypted private
+`api-shipshit-dev` RDS instance. The existing `relaypress` database, container,
+IAM, artifact, and SSM identifiers are intentionally retained as stable internal
+infrastructure names; they are not part of the public PublishOps contract.

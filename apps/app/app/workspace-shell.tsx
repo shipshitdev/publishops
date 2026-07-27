@@ -63,7 +63,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="min-w-0">
               <span className="block text-sm font-semibold tracking-[-0.02em] text-primary">
-                RelayPress
+                PublishOps
               </span>
               <span className="block font-mono text-[8px] uppercase tracking-[0.12em] text-muted">
                 Operator
@@ -110,7 +110,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <span className="block text-sm font-semibold tracking-[-0.02em] text-primary">
-                RelayPress
+                PublishOps
               </span>
               <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
                 Operator / Control Plane

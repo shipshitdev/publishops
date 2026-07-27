@@ -8,15 +8,15 @@ import '@fontsource/ibm-plex-mono/400.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.PUBLIC_WEB_URL ?? 'https://relaypress.dev'),
+  metadataBase: new URL(process.env.PUBLIC_WEB_URL ?? 'https://publishops.dev'),
   title: {
-    default: 'RelayPress — The publication API for agents',
-    template: '%s — RelayPress',
+    default: 'PublishOps — The publication API for agents',
+    template: '%s — PublishOps',
   },
   description:
     'Field notes for people building with agents, published through an editorial control plane agents can operate safely.',
   openGraph: {
-    title: 'RelayPress',
+    title: 'PublishOps',
     description: 'The publication API for agents.',
     type: 'website',
   },

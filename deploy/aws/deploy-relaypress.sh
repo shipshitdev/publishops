@@ -69,7 +69,7 @@ done <<<"$parameter_rows"
 
 required_keys=(
   DATABASE_URL
-  RELAYPRESS_AGENT_TOKEN
+  PUBLISHOPS_AGENT_TOKEN
   CORS_ORIGINS
   PUBLIC_WEB_URL
   BETTER_AUTH_ENABLED
@@ -168,7 +168,7 @@ docker rename "$candidate" "$container"
 docker update --restart unless-stopped "$container" >/dev/null
 
 rollback() {
-  echo "RelayPress cutover failed; rolling back" >&2
+  echo "PublishOps cutover failed; rolling back" >&2
   docker rm -f "$container" >/dev/null 2>&1 || true
   if [[ "$had_previous" == "true" ]] && docker inspect "$previous" >/dev/null 2>&1; then
     docker rename "$previous" "$container"
@@ -209,4 +209,4 @@ fi
 docker rm -f "$previous" >/dev/null 2>&1 || true
 docker image prune -f >/dev/null 2>&1 || true
 
-echo "RelayPress API deployed: ${image}"
+echo "PublishOps API deployed: ${image}"

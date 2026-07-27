@@ -10,7 +10,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     const connectionString = process.env.DATABASE_URL;
     super({
       adapter: new PrismaPg({
-        connectionString: connectionString ?? 'postgresql://demo:demo@127.0.0.1:1/relaypress',
+        connectionString: connectionString ?? 'postgresql://demo:demo@127.0.0.1:1/publishops',
       }),
     });
     this.enabled = Boolean(connectionString) && process.env.DEMO_MODE !== 'true';
