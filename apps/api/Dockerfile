@@ -9,7 +9,7 @@ COPY apps/app/package.json apps/app/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY apps/api/prisma.config.ts apps/api/prisma.config.ts
 COPY apps/api/prisma apps/api/prisma
-RUN bun install --frozen-lockfile --filter @relaypress/api
+RUN bun install --frozen-lockfile
 
 FROM dependencies AS build
 COPY apps/api apps/api

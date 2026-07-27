@@ -60,7 +60,11 @@ Systems Manager. The host:
   `/shipshit/production/relaypress/*` in SSM;
 - applies Prisma migrations to the `relaypress` logical database;
 - health-checks a candidate container before cutover;
-- routes `api.shipshit.dev` through the shared Caddy container;
-- rolls back both the container and Caddyfile if external health fails.
+- swaps only the `relaypress-api` container and rolls it back if health fails;
+- reloads the existing shared Caddy configuration without editing it.
+
+The `api.shipshit.dev -> relaypress-api:3006` route is host configuration. Its
+canonical fragment is tracked at `deploy/aws/Caddyfile.fragment`, but application
+deploys do not rewrite `/etc/caddy/Caddyfile`.
 
 Do not bake secrets into the image or add the API as a Vercel project.
