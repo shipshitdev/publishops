@@ -1,6 +1,7 @@
 import {
   IsArray,
   IsEmail,
+  IsFQDN,
   IsISO8601,
   IsOptional,
   IsString,
@@ -104,6 +105,11 @@ export class CheckoutDto {
 export class PortalDto {
   @IsString()
   stripeCustomerId!: string;
+}
+
+export class AddDomainDto {
+  @IsFQDN({ require_tld: true, allow_trailing_dot: false })
+  hostname!: string;
 }
 
 export class McpRequestDto {

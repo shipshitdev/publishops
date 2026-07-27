@@ -1,3 +1,5 @@
+import { headers } from 'next/headers';
+
 export type ContentBlock =
   | { type: 'heading'; text: string; level: 2 | 3 }
   | { type: 'paragraph'; text: string }
@@ -85,7 +87,12 @@ export async function getPublishedIssues(): Promise<PublicIssue[]> {
   const apiUrl = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) return demoIssues;
   try {
-    const response = await fetch(`${apiUrl}/v1/public/issues`, { next: { revalidate: 60 } });
+    const requestHeaders = await headers();
+    const hostname = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
+    const response = await fetch(`${apiUrl}/v1/public/issues`, {
+      headers: hostname ? { 'x-publication-host': hostname } : undefined,
+      next: { revalidate: 60 },
+    });
     if (!response.ok) return demoIssues;
     return (await response.json()) as PublicIssue[];
   } catch {

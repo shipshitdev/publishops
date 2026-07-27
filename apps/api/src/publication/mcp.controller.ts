@@ -2,9 +2,11 @@ import { Body, Controller, Inject, Post, UseGuards } from '@nestjs/common';
 import { type ClassConstructor, plainToInstance } from 'class-transformer';
 import { validateOrReject } from 'class-validator';
 import { AgentTokenGuard } from './agent-token.guard';
+import { DomainService } from './domain.service';
 // biome-ignore lint/style/useImportType: Nest reads McpRequestDto from emitted runtime metadata.
 import {
   ActorDto,
+  AddDomainDto,
   AddSourceDto,
   CreateIssueDto,
   CreateRevisionDto,
@@ -103,6 +105,32 @@ const tools = [
     description: 'Inspect recent Resend delivery state and suppression counts.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
+  {
+    name: 'publishops_list_domains',
+    description: 'List publication hostnames, DNS instructions, and verification state.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'publishops_add_domain',
+    description:
+      'Attach a customer-owned hostname and return the exact DNS records required by Vercel.',
+    inputSchema: {
+      type: 'object',
+      required: ['hostname'],
+      properties: { hostname: { type: 'string', format: 'hostname' } },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'publishops_verify_domain',
+    description: 'Re-check DNS ownership and routing for an attached publication hostname.',
+    inputSchema: {
+      type: 'object',
+      required: ['domainId'],
+      properties: { domainId: { type: 'string' } },
+      additionalProperties: false,
+    },
+  },
 ] as const;
 
 type JsonRpcResponse = {
@@ -115,7 +143,10 @@ type JsonRpcResponse = {
 @Controller('mcp')
 @UseGuards(AgentTokenGuard)
 export class McpController {
-  constructor(@Inject(PublicationService) private readonly publication: PublicationService) {}
+  constructor(
+    @Inject(PublicationService) private readonly publication: PublicationService,
+    @Inject(DomainService) private readonly domains: DomainService,
+  ) {}
 
   @Post()
   async handle(@Body() request: McpRequestDto): Promise<JsonRpcResponse> {
@@ -217,6 +248,14 @@ export class McpController {
       }
       case 'publishops_list_deliveries':
         return this.publication.listDeliveries();
+      case 'publishops_list_domains':
+        return this.domains.list();
+      case 'publishops_add_domain': {
+        const domain = await this.validated(AddDomainDto, args);
+        return this.domains.add(domain.hostname);
+      }
+      case 'publishops_verify_domain':
+        return this.domains.verify(this.requiredString(args, 'domainId'));
       default:
         throw new Error(`Unknown tool: ${name}`);
     }

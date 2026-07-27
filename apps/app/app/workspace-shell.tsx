@@ -11,6 +11,7 @@ const navigation = [
   { href: '/new-task', label: 'New issue', caption: 'compose' },
   { href: '/search', label: 'Issues', caption: 'library' },
   { href: '/inbox', label: 'Approvals', caption: 'authority' },
+  { href: '/domains', label: 'Domains', caption: 'routing' },
   { href: '/activities', label: 'Activity', caption: 'audit' },
 ] as const;
 
@@ -85,7 +86,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </div>
           <nav
             aria-label="Mobile workspace navigation"
-            className="grid grid-cols-5 border-t border-border"
+            className="grid grid-cols-3 border-t border-border"
           >
             {navigation.map((item) => (
               <a

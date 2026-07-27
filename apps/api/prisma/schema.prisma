@@ -46,16 +46,41 @@ enum DeliveryStatus {
   FAILED
 }
 
+enum PublicationDomainStatus {
+  PENDING
+  VERIFIED
+  ERROR
+}
+
 model Publication {
   id          String       @id @default(cuid())
   name        String
   slug        String       @unique
   description String
   domain      String?
+  domains     PublicationDomain[]
   issues      Issue[]
   subscribers Subscriber[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+}
+
+model PublicationDomain {
+  id             String                  @id @default(cuid())
+  publicationId  String
+  publication    Publication             @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  hostname       String                  @unique
+  status         PublicationDomainStatus @default(PENDING)
+  isPrimary      Boolean                 @default(false)
+  verification   Json?
+  dnsRecords     Json?
+  lastCheckedAt  DateTime?
+  verifiedAt     DateTime?
+  error          String?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  @@index([publicationId, status])
 }
 
 model Issue {

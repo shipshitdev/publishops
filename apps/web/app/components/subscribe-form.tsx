@@ -27,7 +27,10 @@ export function SubscribeForm({ paid = false }: SubscribeFormProps) {
       const endpoint = paid ? '/v1/public/billing/checkout' : '/v1/public/subscribe';
       const response = await fetch(`${apiUrl}${endpoint}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          'x-publication-host': window.location.hostname,
+        },
         body: JSON.stringify(paid ? { email } : { email, consentSource: 'publishops-web' }),
       });
       if (!response.ok) throw new Error('Request failed');
