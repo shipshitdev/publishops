@@ -1,0 +1,44 @@
+import { describe, expect, mock, test } from 'bun:test';
+import { ConflictException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { ProviderAdaptersService } from './provider-adapters.service';
+import { PublicationService } from './publication.service';
+
+function createService() {
+  const deliver = mock(async (input: { issueId: string; scheduledAt?: string }) => ({
+    provider: 'demo' as const,
+    broadcastId: `demo_${input.issueId}`,
+    scheduledAt: input.scheduledAt ?? null,
+  }));
+  const providers = {
+    deliver,
+    syncContact: mock(async () => null),
+  } as unknown as ProviderAdaptersService;
+  const prisma = { enabled: false } as PrismaService;
+  return { service: new PublicationService(prisma, providers), deliver };
+}
+
+describe('PublicationService approval boundary', () => {
+  test('rejects delivery for a draft without human approval', async () => {
+    const { service, deliver } = createService();
+
+    await expect(service.publish('iss_software_margin', 'vincent')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  test('delivers an approved revision once and reuses the release on retry', async () => {
+    const { service, deliver } = createService();
+    await service.requestApproval('iss_software_margin', { actor: 'editor-agent' });
+    await service.approve('iss_software_margin', { actor: 'vincent' });
+
+    const first = await service.publish('iss_software_margin', 'vincent');
+    const retry = await service.publish('iss_software_margin', 'vincent');
+
+    expect(first.idempotent).toBe(false);
+    expect(retry.idempotent).toBe(true);
+    expect(retry.releaseId).toBe(first.releaseId);
+    expect(deliver).toHaveBeenCalledTimes(1);
+  });
+});

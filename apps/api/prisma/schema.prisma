@@ -1,0 +1,197 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum IssueStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SubscriberStatus {
+  ACTIVE
+  UNSUBSCRIBED
+  BOUNCED
+  COMPLAINED
+  SUPPRESSED
+}
+
+enum SubscriberTier {
+  FREE
+  PAID
+}
+
+enum DeliveryStatus {
+  DRAFT
+  SCHEDULED
+  QUEUED
+  SENT
+  DELIVERED
+  PARTIALLY_FAILED
+  FAILED
+}
+
+model Publication {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  description String
+  domain      String?
+  issues      Issue[]
+  subscribers Subscriber[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Issue {
+  id               String         @id @default(cuid())
+  publicationId    String
+  publication      Publication    @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  slug             String
+  title            String
+  subtitle         String?
+  status           IssueStatus    @default(DRAFT)
+  scheduledAt      DateTime?
+  publishedAt      DateTime?
+  latestRevisionId String?
+  revisions        IssueRevision[]
+  sources          Source[]
+  approvals        Approval[]
+  releases         Release[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([publicationId, slug])
+  @@index([publicationId, status, publishedAt])
+}
+
+model IssueRevision {
+  id          String     @id @default(cuid())
+  issueId     String
+  issue       Issue      @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  version     Int
+  subject     String
+  previewText String?
+  blocks      Json
+  notes       String?
+  createdBy   String
+  approvals   Approval[]
+  releases    Release[]
+  createdAt   DateTime   @default(now())
+
+  @@unique([issueId, version])
+}
+
+model Source {
+  id         String   @id @default(cuid())
+  issueId    String
+  issue      Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  title      String
+  url        String
+  publisher  String?
+  accessedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([issueId])
+}
+
+model Approval {
+  id          String         @id @default(cuid())
+  issueId     String
+  issue       Issue          @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  revisionId  String
+  revision    IssueRevision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  status      ApprovalStatus @default(PENDING)
+  requestedBy String
+  decidedBy   String?
+  requestedAt DateTime       @default(now())
+  decidedAt   DateTime?
+
+  @@index([issueId, status])
+}
+
+model Release {
+  id                String         @id @default(cuid())
+  issueId           String
+  issue             Issue          @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  revisionId        String
+  revision           IssueRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  checksum           String         @unique
+  resendBroadcastId String?
+  deliveries         Delivery[]
+  publishedAt        DateTime       @default(now())
+
+  @@index([issueId, publishedAt])
+}
+
+model Subscriber {
+  id                   String           @id @default(cuid())
+  publicationId        String
+  publication          Publication      @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  email                String
+  name                 String?
+  status               SubscriberStatus @default(ACTIVE)
+  tier                 SubscriberTier   @default(FREE)
+  consentAt            DateTime
+  consentSource        String
+  resendContactId      String?
+  stripeCustomerId     String?          @unique
+  stripeSubscriptionId String?          @unique
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  @@unique([publicationId, email])
+  @@index([publicationId, status, tier])
+}
+
+model Delivery {
+  id                 String         @id @default(cuid())
+  releaseId          String
+  release            Release        @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  providerDeliveryId String?        @unique
+  status             DeliveryStatus @default(DRAFT)
+  recipientCount     Int            @default(0)
+  deliveredCount     Int            @default(0)
+  bouncedCount       Int            @default(0)
+  complainedCount    Int            @default(0)
+  scheduledAt        DateTime?
+  sentAt             DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([releaseId, status])
+}
+
+model WebhookEvent {
+  id         String   @id @default(cuid())
+  provider   String
+  externalId String
+  type       String
+  payload    Json
+  processedAt DateTime @default(now())
+
+  @@unique([provider, externalId])
+}
+
+model IdempotencyRecord {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  operation String
+  response  Json
+  createdAt DateTime @default(now())
+}

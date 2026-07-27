@@ -1,0 +1,138 @@
+# RelayPress
+
+**The publication API for agents.**
+
+RelayPress owns editorial state, audience consent, membership entitlements, approvals, and releases. Resend delivers marketing email. Stripe owns billing. Postgres remains canonical.
+
+## Surfaces
+
+- `apps/web` — public editorial publication, archive, issue reader, free signup, and member Checkout
+- `apps/app` — private operator workspace for issues, approvals, delivery, and audit history
+- `apps/api` — NestJS + Prisma API with REST, MCP, provider adapters, and signed webhooks
+
+## Safe demo
+
+No credentials or network are required:
+
+```bash
+bun install
+DEMO_MODE=true bun run dev:api
+bun run dev:web
+bun run dev:app
+```
+
+Demo URLs:
+
+- Publication: `http://localhost:3000`
+- Operator: `http://localhost:3001`
+- API health: `http://localhost:3002/health`
+- MCP endpoint: `POST http://localhost:3002/mcp`
+
+Demo mode keeps mutable state in memory and never contacts Resend or Stripe.
+
+## Production configuration
+
+Copy the environment templates:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+cp apps/app/.env.example apps/app/.env.local
+```
+
+Set `DEMO_MODE=false` and configure:
+
+| Key | Surface | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | API | Prisma 7 PostgreSQL connection |
+| `RELAYPRESS_AGENT_TOKEN` | API + operator server | Bearer token for agent mutations |
+| `RELAYPRESS_APPROVAL_TOKEN` | API + operator server | Separate bearer token for human approval |
+| `RESEND_API_KEY` | API | Resend server credential |
+| `RESEND_FROM` | API | Verified sender identity |
+| `RESEND_SEGMENT_ID` | API | Target segment for Broadcasts |
+| `RESEND_WEBHOOK_SECRET` | API | Svix signing secret |
+| `STRIPE_SECRET_KEY` | API | Stripe server credential |
+| `STRIPE_PRICE_ID` | API | Recurring member price |
+| `STRIPE_WEBHOOK_SECRET` | API | Stripe endpoint signing secret |
+
+Never expose provider secrets, agent credentials, or approval credentials through `NEXT_PUBLIC_*`.
+
+## Resend setup
+
+1. Verify the sending domain in the shipshit.dev Resend account.
+2. Create a RelayPress segment and set `RESEND_SEGMENT_ID`.
+3. Set `RESEND_FROM` to a verified sender.
+4. Register `POST /webhooks/resend` for delivered, bounced, complained, and suppressed events.
+5. Store the returned signing secret as `RESEND_WEBHOOK_SECRET`.
+
+Contacts are synchronized through the Contacts API. Releases are created through Resend Broadcasts only after a human-approved revision passes the server-side state gate. Bounces, complaints, and suppressions update canonical subscriber status.
+
+## Stripe setup
+
+1. Create the RelayPress member product and recurring Price in the shipshit.dev Stripe account.
+2. Set its ID as `STRIPE_PRICE_ID`.
+3. Register `POST /webhooks/stripe` for:
+   - `checkout.session.completed`
+   - `customer.subscription.deleted`
+4. Store the endpoint signing secret as `STRIPE_WEBHOOK_SECRET`.
+5. Enable Stripe Billing Portal for self-service subscription management.
+
+Checkout uses Stripe-hosted subscription Checkout with automatic tax enabled. Webhook signatures are verified against the raw body and provider event IDs prevent replay processing.
+
+## Agent API
+
+Agent mutations require `Authorization: Bearer $RELAYPRESS_AGENT_TOKEN` when production mode is enabled. The approval route requires the separate `RELAYPRESS_APPROVAL_TOKEN`; it is intentionally unavailable to MCP clients.
+
+Core operations:
+
+```text
+POST /v1/issues
+POST /v1/issues/:id/revisions
+POST /v1/issues/:id/sources
+POST /v1/issues/:id/request-approval
+POST /v1/issues/:id/approve
+POST /v1/issues/:id/publish
+POST /v1/issues/:id/schedule
+GET  /v1/deliveries
+```
+
+The agent-safe portion of the workflow is available at `POST /mcp` through:
+
+- `relaypress_list_issues`
+- `relaypress_create_issue`
+- `relaypress_add_revision`
+- `relaypress_add_source`
+- `relaypress_request_approval`
+- `relaypress_publish_issue`
+- `relaypress_list_deliveries`
+
+The MCP endpoint is stateless Streamable HTTP JSON-RPC. `relaypress_publish_issue` fails unless the current revision has a recorded human approval through the operator surface.
+
+## Database
+
+```bash
+bun run --cwd apps/api db:generate
+bun run --cwd apps/api db:migrate
+```
+
+The schema stores publications, issues, immutable revisions, sources, approvals, releases, subscribers, deliveries, idempotency records, and webhook events.
+
+## Verification
+
+```bash
+bun run typecheck
+bun run lint
+bun run test
+bun run build
+```
+
+Focused smoke checks should prove:
+
+- Unapproved publish returns HTTP `409`.
+- Approved publish produces one release and duplicate retries return it idempotently.
+- Invalid Stripe and Resend webhook signatures return HTTP `400`.
+- Demo mode sends no external requests.
+
+## Scope
+
+The MVP deliberately excludes SMTP infrastructure, an ad network, referrals, autonomous sends, multi-tenant billing, and native mobile or desktop clients.
