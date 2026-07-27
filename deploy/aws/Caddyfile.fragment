@@ -1,0 +1,8 @@
+# BEGIN RELAYPRESS
+# api.shipshit.dev already resolves to this host. Caddy terminates TLS and reaches
+# the API by container name over the shared external `shipshit` Docker network.
+api.shipshit.dev {
+	encode zstd gzip
+	reverse_proxy relaypress-api:3006
+}
+# END RELAYPRESS
