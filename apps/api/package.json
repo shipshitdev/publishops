@@ -2,6 +2,7 @@
   "name": "@relaypress/api",
   "version": "0.0.1",
   "private": true,
+  "packageManager": "bun@1.3.13",
   "scripts": {
     "postinstall": "prisma generate",
     "predev": "prisma generate",
