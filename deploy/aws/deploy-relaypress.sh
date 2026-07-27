@@ -221,6 +221,7 @@ fi
 external_healthy=false
 for _ in $(seq 1 30); do
   if curl --fail --silent --show-error --max-time 5 \
+    --resolve "api.shipshit.dev:443:127.0.0.1" \
     "https://api.shipshit.dev/health" >/dev/null 2>&1
   then
     external_healthy=true
