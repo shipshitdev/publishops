@@ -19,6 +19,12 @@ export const metadata: Metadata = {
     title: 'PublishOps',
     description: 'The publication API for agents.',
     type: 'website',
+    url: '/',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'PublishOps',
+    description: 'The publication API for agents.',
   },
 };
 
