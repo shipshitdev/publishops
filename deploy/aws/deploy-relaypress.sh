@@ -193,6 +193,25 @@ fi
 docker rename "$candidate" "$container"
 docker update --restart unless-stopped "$container" >/dev/null
 
+write_caddy_file() {
+  local source_file="$1"
+  local expected_checksum
+  local mounted_checksum
+
+  # The host file is mounted read-only into Caddy. Write through the existing
+  # inode, then prove the running container sees the exact bytes.
+  dd if="$source_file" of=/etc/caddy/Caddyfile conv=fsync status=none
+  chmod 644 /etc/caddy/Caddyfile
+  expected_checksum="$(sha256sum "$source_file" | awk '{print $1}')"
+  mounted_checksum="$(
+    docker exec shipshit-caddy sha256sum /etc/caddy/Caddyfile | awk '{print $1}'
+  )"
+  if [[ "$mounted_checksum" != "$expected_checksum" ]]; then
+    echo "Caddy bind mount did not observe the in-place configuration update" >&2
+    return 1
+  fi
+}
+
 rollback() {
   echo "RelayPress cutover failed; rolling back" >&2
   docker rm -f "$container" >/dev/null 2>&1 || true
@@ -200,15 +219,14 @@ rollback() {
     docker rename "$previous" "$container"
     docker start "$container" >/dev/null
   fi
-  cp "$caddy_backup" /etc/caddy/Caddyfile
-  chmod 644 /etc/caddy/Caddyfile
+  write_caddy_file "$caddy_backup" || true
   docker exec shipshit-caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
 }
 
-# Caddy mounts this single file read-only. Copy in place to preserve the inode
-# visible inside the running container; an atomic replacement detaches the bind.
-cp "$caddy_candidate" /etc/caddy/Caddyfile
-chmod 644 /etc/caddy/Caddyfile
+if ! write_caddy_file "$caddy_candidate"; then
+  rollback
+  exit 1
+fi
 if ! docker exec shipshit-caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null; then
   rollback
   exit 1
