@@ -200,11 +200,15 @@ rollback() {
     docker rename "$previous" "$container"
     docker start "$container" >/dev/null
   fi
-  install -m 644 "$caddy_backup" /etc/caddy/Caddyfile
+  cp "$caddy_backup" /etc/caddy/Caddyfile
+  chmod 644 /etc/caddy/Caddyfile
   docker exec shipshit-caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
 }
 
-install -m 644 "$caddy_candidate" /etc/caddy/Caddyfile
+# Caddy mounts this single file read-only. Copy in place to preserve the inode
+# visible inside the running container; an atomic replacement detaches the bind.
+cp "$caddy_candidate" /etc/caddy/Caddyfile
+chmod 644 /etc/caddy/Caddyfile
 if ! docker exec shipshit-caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null; then
   rollback
   exit 1
