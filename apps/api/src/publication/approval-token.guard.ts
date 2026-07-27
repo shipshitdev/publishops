@@ -1,20 +1,27 @@
 import {
   type CanActivate,
   type ExecutionContext,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { AuthService } from '../auth/auth.service';
+import { type AuthenticatedRequest, toWebHeaders } from '../auth/request-auth';
 
 @Injectable()
 export class ApprovalTokenGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<{ headers: { authorization?: string } }>();
-    const expected = process.env.RELAYPRESS_APPROVAL_TOKEN;
-    if (!expected && process.env.DEMO_MODE !== 'false') return true;
-    if (!expected) throw new UnauthorizedException('RELAYPRESS_APPROVAL_TOKEN is not configured');
-    if (request.headers.authorization !== `Bearer ${expected}`) {
-      throw new UnauthorizedException('A human approval credential is required');
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const session = await this.auth.getSession(toWebHeaders(request.headers));
+    if (session) {
+      request.operatorSession = session;
+      return true;
     }
-    return true;
+
+    if (process.env.DEMO_MODE !== 'false') return true;
+
+    throw new UnauthorizedException('A human operator session is required');
   }
 }

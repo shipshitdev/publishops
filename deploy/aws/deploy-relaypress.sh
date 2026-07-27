@@ -70,9 +70,16 @@ done <<<"$parameter_rows"
 required_keys=(
   DATABASE_URL
   RELAYPRESS_AGENT_TOKEN
-  RELAYPRESS_APPROVAL_TOKEN
   CORS_ORIGINS
   PUBLIC_WEB_URL
+  BETTER_AUTH_ENABLED
+  BETTER_AUTH_URL
+  BETTER_AUTH_SECRET
+  BETTER_AUTH_ALLOWED_EMAILS
+  BETTER_AUTH_TRUSTED_ORIGINS
+  AUTH_EMAIL_FROM
+  RESEND_API_KEY
+  RESEND_FROM
 )
 for required_key in "${required_keys[@]}"; do
   if [[ -z "${seen_keys[$required_key]:-}" ]]; then

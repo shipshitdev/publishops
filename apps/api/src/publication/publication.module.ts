@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
 import { AgentTokenGuard } from './agent-token.guard';
 import { ApprovalTokenGuard } from './approval-token.guard';
 import { McpController } from './mcp.controller';
@@ -12,6 +13,7 @@ import { PublicationService } from './publication.service';
 import { WebhooksController } from './webhooks.controller';
 
 @Module({
+  imports: [AuthModule],
   controllers: [
     PublicPublicationController,
     AgentPublicationController,

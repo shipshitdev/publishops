@@ -4,6 +4,7 @@ import { Button, Input } from '@shipshitdev/ui';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { signOut, useSession } from './lib/auth-client';
 
 const navigation = [
   { href: '/overview', label: 'Overview', caption: 'command' },
@@ -28,9 +29,14 @@ function RelayMark() {
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { data: session } = useSession();
   const [searchOpen, setSearchOpen] = useState(false);
+  const isPublicAuthPath = ['/forgot-password', '/reset-password', '/sign-in', '/sign-up'].includes(
+    pathname,
+  );
 
   useEffect(() => {
+    if (isPublicAuthPath) return;
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
         event.preventDefault();
@@ -43,7 +49,9 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [isPublicAuthPath]);
+
+  if (isPublicAuthPath) return children;
 
   return (
     <>
@@ -105,7 +113,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                 RelayPress
               </span>
               <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
-                Operator / Demo
+                Operator / Control Plane
               </span>
             </div>
           </div>
@@ -155,6 +163,21 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                   No autonomous sends
                 </p>
               </div>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2 px-2">
+              <p className="min-w-0 truncate font-mono text-[8px] text-muted">
+                {session?.user.email ?? 'operator'}
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOut();
+                  window.location.assign('/sign-in');
+                }}
+                className="font-mono text-[8px] uppercase tracking-[0.1em] text-muted hover:text-primary"
+              >
+                Sign out
+              </button>
             </div>
           </div>
         </aside>

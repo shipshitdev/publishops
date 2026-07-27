@@ -1,26 +1,37 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { AuthService } from '../auth/auth.service';
+import { type AuthenticatedRequest, toWebHeaders } from '../auth/request-auth';
 
 @Injectable()
 export class AgentTokenGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const expected = process.env.RELAYPRESS_AGENT_TOKEN;
     if (!expected && process.env.DEMO_MODE !== 'false') return true;
-    if (!expected) throw new UnauthorizedException('RELAYPRESS_AGENT_TOKEN is not configured');
 
-    const authorization = context
-      .switchToHttp()
-      .getRequest<{ headers: Record<string, string | undefined> }>().headers.authorization;
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const authorization = request.headers.authorization;
     const supplied = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
-    const expectedBuffer = Buffer.from(expected);
-    const suppliedBuffer = Buffer.from(supplied);
-    if (
-      expectedBuffer.length !== suppliedBuffer.length ||
-      !timingSafeEqual(expectedBuffer, suppliedBuffer)
-    ) {
-      throw new UnauthorizedException('Invalid agent token');
+    if (expected) {
+      const expectedBuffer = Buffer.from(expected);
+      const suppliedBuffer = Buffer.from(supplied);
+      if (
+        expectedBuffer.length === suppliedBuffer.length &&
+        timingSafeEqual(expectedBuffer, suppliedBuffer)
+      ) {
+        return true;
+      }
     }
-    return true;
+
+    const session = await this.auth.getSession(toWebHeaders(request.headers));
+    if (session) {
+      request.operatorSession = session;
+      return true;
+    }
+
+    throw new UnauthorizedException('A valid operator session or agent token is required');
   }
 }
