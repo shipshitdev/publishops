@@ -10,6 +10,12 @@ RelayPress owns editorial state, audience consent, membership entitlements, appr
 - `apps/app` — private operator workspace for issues, approvals, delivery, and audit history
 - `apps/api` — NestJS + Prisma API with REST, MCP, provider adapters, and signed webhooks
 
+Live production:
+
+- Publication: `https://relaypress.vercel.app`
+- Operator: `https://relaypress-operator.vercel.app`
+- API: `https://api.shipshit.dev`
+
 ## Safe demo
 
 No credentials or network are required:
@@ -40,7 +46,7 @@ cp apps/web/.env.example apps/web/.env.local
 cp apps/app/.env.example apps/app/.env.local
 ```
 
-Set `DEMO_MODE=false` and configure:
+Configure:
 
 | Key | Surface | Purpose |
 | --- | --- | --- |
@@ -56,6 +62,9 @@ Set `DEMO_MODE=false` and configure:
 | `STRIPE_WEBHOOK_SECRET` | API | Stripe endpoint signing secret |
 
 Never expose provider secrets, agent credentials, or approval credentials through `NEXT_PUBLIC_*`.
+
+When `DATABASE_URL` is present and provider credentials are omitted, Postgres
+remains canonical while Resend and Stripe adapters stay in safe demo mode.
 
 ## Resend setup
 
@@ -113,6 +122,7 @@ The MCP endpoint is stateless Streamable HTTP JSON-RPC. `relaypress_publish_issu
 ```bash
 bun run --cwd apps/api db:generate
 bun run --cwd apps/api db:migrate
+bun run --cwd apps/api db:deploy
 ```
 
 The schema stores publications, issues, immutable revisions, sources, approvals, releases, subscribers, deliveries, idempotency records, and webhook events.
@@ -136,3 +146,12 @@ Focused smoke checks should prove:
 ## Scope
 
 The MVP deliberately excludes SMTP infrastructure, an ad network, referrals, autonomous sends, multi-tenant billing, and native mobile or desktop clients.
+
+## Production infrastructure
+
+The two Next.js frontends deploy to Vercel. The API intentionally does not.
+It runs as a resource-limited, non-root Docker container on the existing
+`api.shipshit.dev` EC2 host, behind the shared Caddy TLS proxy. Production state
+lives in a dedicated `relaypress` database and role on the encrypted private
+`api-shipshit-dev` PostgreSQL RDS instance. Secrets live under
+`/shipshit/production/relaypress/*` in SSM Parameter Store.

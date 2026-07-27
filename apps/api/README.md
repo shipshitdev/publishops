@@ -42,7 +42,9 @@ Output goes to `apps/api/dist/`. Start with `bun run --cwd apps/api start`.
 
 ## Deploy
 
-The Dockerfile is multi-stage (`node:22-alpine`, non-root `node` user) and builds from the monorepo root.
+Production runs on the shared `api.shipshit.dev` EC2 host behind Caddy, with a
+private PostgreSQL RDS database. The multi-stage Bun image runs as the non-root
+`bun` user and verifies the RDS certificate chain.
 
 Build the image:
 
@@ -50,15 +52,15 @@ Build the image:
 docker build -f apps/api/Dockerfile -t relaypress-api .
 ```
 
-### GCP Cloud Run
+The production workflow builds an immutable image, uploads it to the encrypted
+RelayPress deployment bucket, and invokes the host deployment through AWS
+Systems Manager. The host:
 
-```bash
-docker tag relaypress-api gcr.io/<PROJECT>/relaypress-api
-docker push gcr.io/<PROJECT>/relaypress-api
-gcloud run deploy relaypress-api \
-  --image gcr.io/<PROJECT>/relaypress-api \
-  --port 3002 \
-  --set-env-vars DATABASE_URL=<connection-string>
-```
+- renders `/etc/relaypress/production.env` from
+  `/shipshit/production/relaypress/*` in SSM;
+- applies Prisma migrations to the `relaypress` logical database;
+- health-checks a candidate container before cutover;
+- routes `api.shipshit.dev` through the shared Caddy container;
+- rolls back both the container and Caddyfile if external health fails.
 
-Set every server-only key from `apps/api/.env.example` with Secret Manager. Do not bake secrets into the image.
+Do not bake secrets into the image or add the API as a Vercel project.
