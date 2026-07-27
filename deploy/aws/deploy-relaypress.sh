@@ -108,6 +108,17 @@ aws s3 cp \
   --region "$artifact_region" \
   --only-show-errors
 
+gzip -t "$artifact_file"
+artifact_bytes="$(stat -c '%s' "$artifact_file")"
+available_bytes="$(($(df -Pk /var/lib/docker | awk 'NR == 2 { print $4 }') * 1024))"
+# Docker needs room for the compressed artifact, extracted layers, and its
+# content-addressed staging copy. Fail before `docker load` can fill the host.
+required_bytes="$((artifact_bytes * 8 + 536870912))"
+if ((available_bytes < required_bytes)); then
+  echo "Insufficient disk for RelayPress image load: ${available_bytes} bytes available, ${required_bytes} required" >&2
+  exit 1
+fi
+
 gzip -dc "$artifact_file" | docker load >/dev/null
 docker image inspect "$image" >/dev/null
 
