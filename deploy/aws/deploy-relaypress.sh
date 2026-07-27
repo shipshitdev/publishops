@@ -6,19 +6,14 @@ readonly artifact_region="us-west-1"
 readonly parameter_region="us-east-1"
 readonly parameter_path="/shipshit/production/relaypress/"
 readonly image_key="${1:-}"
-readonly caddy_key="${2:-}"
-readonly sha="${3:-}"
+readonly sha="${2:-}"
 
 if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "Expected a full lowercase Git SHA as the third argument" >&2
+  echo "Expected a full lowercase Git SHA as the second argument" >&2
   exit 2
 fi
 if [[ "$image_key" != "images/relaypress-api-${sha}.tar.gz" ]]; then
   echo "Image key does not match the requested Git SHA" >&2
-  exit 2
-fi
-if [[ "$caddy_key" != "config/Caddyfile.relaypress-${sha}" ]]; then
-  echo "Caddy key does not match the requested Git SHA" >&2
   exit 2
 fi
 
@@ -36,10 +31,7 @@ install -d -m 700 "$environment_directory" "$artifact_directory"
 umask 077
 temporary_environment="$(mktemp "${environment_directory}/production.env.XXXXXX")"
 artifact_file="$(mktemp "${artifact_directory}/relaypress-api.XXXXXX.tar.gz")"
-caddy_fragment="$(mktemp "${artifact_directory}/Caddyfile.XXXXXX")"
-caddy_candidate="$(mktemp /etc/caddy/Caddyfile.relaypress.XXXXXX)"
-caddy_backup="$(mktemp /etc/caddy/Caddyfile.relaypress-backup.XXXXXX)"
-trap 'rm -f "$temporary_environment" "$artifact_file" "$caddy_fragment" "$caddy_candidate" "$caddy_backup"' EXIT
+trap 'rm -f "$temporary_environment" "$artifact_file"' EXIT
 
 parameter_rows="$(
   aws ssm get-parameters-by-path \
@@ -102,22 +94,6 @@ aws s3 cp \
   "$artifact_file" \
   --region "$artifact_region" \
   --only-show-errors
-aws s3 cp \
-  "s3://${artifact_bucket}/${caddy_key}" \
-  "$caddy_fragment" \
-  --region "$artifact_region" \
-  --only-show-errors
-
-gzip -t "$artifact_file"
-artifact_bytes="$(stat -c '%s' "$artifact_file")"
-available_bytes="$(($(df -Pk /var/lib/docker | awk 'NR == 2 { print $4 }') * 1024))"
-# Docker needs room for the compressed artifact, extracted layers, and its
-# content-addressed staging copy. Fail before `docker load` can fill the host.
-required_bytes="$((artifact_bytes * 8 + 536870912))"
-if ((available_bytes < required_bytes)); then
-  echo "Insufficient disk for RelayPress image load: ${available_bytes} bytes available, ${required_bytes} required" >&2
-  exit 1
-fi
 
 gzip -dc "$artifact_file" | docker load >/dev/null
 docker image inspect "$image" >/dev/null
@@ -174,15 +150,6 @@ if ! wait_for_health "$candidate"; then
   exit 1
 fi
 
-cp -p /etc/caddy/Caddyfile "$caddy_backup"
-awk '
-  /^# BEGIN RELAYPRESS$/ { skipping = 1; next }
-  /^# END RELAYPRESS$/ { skipping = 0; next }
-  !skipping { print }
-' /etc/caddy/Caddyfile >"$caddy_candidate"
-printf '\n' >>"$caddy_candidate"
-cat "$caddy_fragment" >>"$caddy_candidate"
-
 docker rm -f "$previous" >/dev/null 2>&1 || true
 had_previous=false
 if docker inspect "$container" >/dev/null 2>&1; then
@@ -193,25 +160,6 @@ fi
 docker rename "$candidate" "$container"
 docker update --restart unless-stopped "$container" >/dev/null
 
-write_caddy_file() {
-  local source_file="$1"
-  local expected_checksum
-  local mounted_checksum
-
-  # The host file is mounted read-only into Caddy. Write through the existing
-  # inode, then prove the running container sees the exact bytes.
-  dd if="$source_file" of=/etc/caddy/Caddyfile conv=fsync status=none
-  chmod 644 /etc/caddy/Caddyfile
-  expected_checksum="$(sha256sum "$source_file" | awk '{print $1}')"
-  mounted_checksum="$(
-    docker exec shipshit-caddy sha256sum /etc/caddy/Caddyfile | awk '{print $1}'
-  )"
-  if [[ "$mounted_checksum" != "$expected_checksum" ]]; then
-    echo "Caddy bind mount did not observe the in-place configuration update" >&2
-    return 1
-  fi
-}
-
 rollback() {
   echo "RelayPress cutover failed; rolling back" >&2
   docker rm -f "$container" >/dev/null 2>&1 || true
@@ -219,14 +167,9 @@ rollback() {
     docker rename "$previous" "$container"
     docker start "$container" >/dev/null
   fi
-  write_caddy_file "$caddy_backup" || true
   docker exec shipshit-caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
 }
 
-if ! write_caddy_file "$caddy_candidate"; then
-  rollback
-  exit 1
-fi
 if ! docker exec shipshit-caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null; then
   rollback
   exit 1
@@ -257,16 +200,6 @@ if [[ "$external_healthy" != "true" ]]; then
 fi
 
 docker rm -f "$previous" >/dev/null 2>&1 || true
-
-# This is a shared host. Remove only RelayPress images, and retain the running
-# image plus the newest prior image for an immediate manual rollback.
-stale_images="$(
-  docker images --filter reference='relaypress-api:*' --format '{{.Repository}}:{{.Tag}}' \
-    | grep -Fxv "$image" \
-    | tail -n +2
-)" || true
-if [[ -n "$stale_images" ]]; then
-  xargs -r docker rmi >/dev/null 2>&1 <<<"$stale_images" || true
-fi
+docker image prune -f >/dev/null 2>&1 || true
 
 echo "RelayPress API deployed: ${image}"

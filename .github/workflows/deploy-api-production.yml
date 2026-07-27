@@ -42,7 +42,7 @@ jobs:
       - name: Build production image
         run: docker build --file apps/api/Dockerfile --tag "${IMAGE_NAME}:${GITHUB_SHA}" .
 
-      - name: Upload immutable deployment artifacts
+      - name: Upload immutable image artifact
         run: |
           set -euo pipefail
           artifact_file="${RUNNER_TEMP}/relaypress-api-${GITHUB_SHA}.tar.gz"
@@ -51,13 +51,13 @@ jobs:
             "$artifact_file" \
             "s3://${ARTIFACT_BUCKET}/images/relaypress-api-${GITHUB_SHA}.tar.gz" \
             --only-show-errors
+
+      - name: Upload host deploy script
+        run: |
+          set -euo pipefail
           aws s3 cp \
             deploy/aws/deploy-relaypress.sh \
             "s3://${ARTIFACT_BUCKET}/scripts/deploy-relaypress-${GITHUB_SHA}.sh" \
-            --only-show-errors
-          aws s3 cp \
-            deploy/aws/Caddyfile.fragment \
-            "s3://${ARTIFACT_BUCKET}/config/Caddyfile.relaypress-${GITHUB_SHA}" \
             --only-show-errors
 
       - name: Deploy through Systems Manager
@@ -65,14 +65,12 @@ jobs:
           set -euo pipefail
           image_key="images/relaypress-api-${GITHUB_SHA}.tar.gz"
           script_key="scripts/deploy-relaypress-${GITHUB_SHA}.sh"
-          caddy_key="config/Caddyfile.relaypress-${GITHUB_SHA}"
           parameters="$(
             jq -cn \
               --arg bucket "$ARTIFACT_BUCKET" \
               --arg region "$AWS_REGION" \
               --arg script_key "$script_key" \
               --arg image_key "$image_key" \
-              --arg caddy_key "$caddy_key" \
               --arg sha "$GITHUB_SHA" \
               '{commands: [
                  "set -euo pipefail",
@@ -80,7 +78,7 @@ jobs:
                  "aws s3 cp \"s3://\($bucket)/\($script_key)\" \"$script_file\" --region \($region) --only-show-errors",
                  "install -m 755 \"$script_file\" /usr/local/bin/deploy-relaypress",
                  "rm -f \"$script_file\"",
-                 "/usr/local/bin/deploy-relaypress \($image_key|@sh) \($caddy_key|@sh) \($sha|@sh)"
+                 "/usr/local/bin/deploy-relaypress \($image_key|@sh) \($sha|@sh)"
                ]}'
           )"
           command_id="$(
