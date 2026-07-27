@@ -1,0 +1,33 @@
+{
+  "name": "@relaypress/monorepo",
+  "private": true,
+  "packageManager": "bun@1.3.13",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "dev:web": "bun run --cwd apps/web dev",
+    "dev:app": "bun run --cwd apps/app dev",
+    "dev:api": "bun run --cwd apps/api dev",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "lint:fix": "bunx biome check --write .",
+    "lint:design": "bunx @google/design.md lint DESIGN.md",
+    "design:export": "bunx @google/design.md export --format tailwind DESIGN.md",
+    "format:check": "bunx biome check . --linter-enabled=false --assist-enabled=false --files-ignore-unknown=true",
+    "postinstall": "test -d node_modules/@shipshitdev/ui || (src=$(ls -d node_modules/.bun/@shipshitdev+ui@*/node_modules/@shipshitdev/ui 2>/dev/null | head -1) && [ -n \"$src\" ] && mkdir -p node_modules/@shipshitdev && ln -s \"$(cd \"$src\" && pwd)\" node_modules/@shipshitdev/ui) || true",
+    "deps:update": "bun update --latest",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.12",
+    "@google/design.md": "0.1.1",
+    "@types/node": "25.6.0",
+    "turbo": "2.9.6",
+    "typescript": "6.0.3"
+  }
+}

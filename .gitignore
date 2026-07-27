@@ -1,0 +1,12 @@
+node_modules
+.turbo
+.next
+dist
+out
+.env
+.env.*
+!.env.example
+.vercel
+coverage
+apps/api/src/generated
+*.tsbuildinfo
