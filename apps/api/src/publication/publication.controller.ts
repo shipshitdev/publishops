@@ -7,8 +7,10 @@ import {
   Param,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { AuthenticatedRequest } from '../auth/request-auth';
 import { AgentTokenGuard } from './agent-token.guard';
 import { ApprovalTokenGuard } from './approval-token.guard';
 import { ProviderAdaptersService } from './provider-adapters.service';
@@ -131,7 +133,8 @@ export class ApprovalPublicationController {
   constructor(@Inject(PublicationService) private readonly publication: PublicationService) {}
 
   @Post('issues/:id/approve')
-  approve(@Param('id') id: string, @Body() dto: ActorDto) {
-    return this.publication.approve(id, dto);
+  approve(@Param('id') id: string, @Body() dto: ActorDto, @Req() request: AuthenticatedRequest) {
+    const actor = request.operatorSession?.user.email ?? dto.actor;
+    return this.publication.approve(id, { actor });
   }
 }

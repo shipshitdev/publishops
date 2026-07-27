@@ -14,14 +14,9 @@ async function proxy(request: Request, context: ProxyContext) {
   const target = new URL(path.join('/'), `${apiUrl.replace(/\/$/, '')}/`);
   target.search = incomingUrl.search;
   const headers = new Headers();
-  const contentType = request.headers.get('content-type');
-  if (contentType) headers.set('content-type', contentType);
-  const isApproval = path.at(-1) === 'approve';
-  const token = isApproval
-    ? process.env.RELAYPRESS_APPROVAL_TOKEN
-    : process.env.RELAYPRESS_AGENT_TOKEN;
-  if (token) {
-    headers.set('authorization', `Bearer ${token}`);
+  for (const name of ['content-type', 'cookie', 'origin', 'user-agent']) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
   }
   const response = await fetch(target, {
     method: request.method,
