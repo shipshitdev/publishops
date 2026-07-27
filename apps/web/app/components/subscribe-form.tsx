@@ -29,7 +29,7 @@ export function SubscribeForm({ compact = false, paid = false }: SubscribeFormPr
       const response = await fetch(`${apiUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(paid ? { email } : { email, consentSource: 'relaypress-web' }),
+        body: JSON.stringify(paid ? { email } : { email, consentSource: 'publishops-web' }),
       });
       if (!response.ok) throw new Error('Request failed');
       const body = (await response.json()) as { url?: string };

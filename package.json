@@ -1,5 +1,5 @@
 {
-  "name": "@relaypress/monorepo",
+  "name": "@publishops/monorepo",
   "private": true,
   "packageManager": "bun@1.3.13",
   "workspaces": [

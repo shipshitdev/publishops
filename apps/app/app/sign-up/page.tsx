@@ -47,7 +47,7 @@ export default function SignUpPage() {
             </p>
             <h1 className="mt-4 text-2xl font-semibold tracking-[-0.04em]">Check your inbox</h1>
             <p className="mt-3 text-[11px] leading-5 text-muted">
-              RelayPress sent a verification link to <strong>{email}</strong>. The operator session
+              PublishOps sent a verification link to <strong>{email}</strong>. The operator session
               starts after that address is verified.
             </p>
           </CardContent>

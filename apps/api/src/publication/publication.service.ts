@@ -21,10 +21,10 @@ import type {
 import type { ContentBlock, IssueView, ResendDeliveryEvent } from './publication.types';
 
 const PUBLICATION = {
-  slug: 'relaypress',
-  name: 'RelayPress',
+  slug: 'publishops',
+  name: 'PublishOps',
   description: 'Field notes for people building with agents.',
-  domain: 'relaypress.dev',
+  domain: 'publishops.dev',
 } as const;
 
 type DemoIssue = IssueView & {
@@ -54,7 +54,7 @@ export class PublicationService {
   async health(): Promise<Record<string, unknown>> {
     return {
       status: 'ok',
-      product: 'relaypress',
+      product: 'publishops',
       mode: this.mode,
       providers: {
         resend: Boolean(process.env.RESEND_API_KEY),

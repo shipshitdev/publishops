@@ -9,7 +9,7 @@ export class AgentTokenGuard implements CanActivate {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const expected = process.env.RELAYPRESS_AGENT_TOKEN;
+    const expected = process.env.PUBLISHOPS_AGENT_TOKEN;
     if (!expected && process.env.DEMO_MODE !== 'false') return true;
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();

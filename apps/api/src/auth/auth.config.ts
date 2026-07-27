@@ -41,11 +41,11 @@ async function sendAuthEmail(
 ): Promise<void> {
   const result = await resend.emails.send(message);
   if (result.error) {
-    throw new Error('RelayPress could not send the authentication email');
+    throw new Error('PublishOps could not send the authentication email');
   }
 }
 
-export function createRelayPressAuth(prisma: PrismaService) {
+export function createPublishOpsAuth(prisma: PrismaService) {
   const baseURL = process.env.BETTER_AUTH_URL?.trim() || 'http://localhost:3001';
   const secret = process.env.BETTER_AUTH_SECRET;
   const resendApiKey = process.env.RESEND_API_KEY;
@@ -59,7 +59,7 @@ export function createRelayPressAuth(prisma: PrismaService) {
   const resend = new Resend(resendApiKey);
 
   return betterAuth({
-    appName: 'RelayPress',
+    appName: 'PublishOps',
     baseURL,
     basePath: '/api/auth',
     secret,
@@ -77,8 +77,8 @@ export function createRelayPressAuth(prisma: PrismaService) {
         await sendAuthEmail(resend, {
           from: emailFrom,
           to: user.email,
-          subject: 'Reset your RelayPress operator password',
-          text: `Reset your RelayPress operator password: ${url}`,
+          subject: 'Reset your PublishOps operator password',
+          text: `Reset your PublishOps operator password: ${url}`,
         });
       },
     },
@@ -90,8 +90,8 @@ export function createRelayPressAuth(prisma: PrismaService) {
         await sendAuthEmail(resend, {
           from: emailFrom,
           to: user.email,
-          subject: 'Verify your RelayPress operator account',
-          text: `Verify your RelayPress operator account: ${url}`,
+          subject: 'Verify your PublishOps operator account',
+          text: `Verify your PublishOps operator account: ${url}`,
         });
       },
     },
@@ -101,7 +101,7 @@ export function createRelayPressAuth(prisma: PrismaService) {
         const email = typeof context.body?.email === 'string' ? context.body.email : '';
         if (!isAllowedOperatorEmail(email, process.env.BETTER_AUTH_ALLOWED_EMAILS)) {
           throw new APIError('FORBIDDEN', {
-            message: 'This RelayPress workspace is invite-only.',
+            message: 'This PublishOps workspace is invite-only.',
           });
         }
       }),
@@ -121,4 +121,4 @@ export function createRelayPressAuth(prisma: PrismaService) {
   });
 }
 
-export type RelayPressAuth = ReturnType<typeof createRelayPressAuth>;
+export type PublishOpsAuth = ReturnType<typeof createPublishOpsAuth>;

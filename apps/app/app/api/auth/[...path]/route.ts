@@ -35,7 +35,7 @@ async function proxy(request: Request, context: ProxyContext) {
   const apiUrl = process.env.API_URL;
   if (!apiUrl) {
     return NextResponse.json(
-      { error: 'RelayPress authentication is not connected' },
+      { error: 'PublishOps authentication is not connected' },
       { status: 503 },
     );
   }

@@ -8,8 +8,8 @@ import { Providers } from './providers';
 import { WorkspaceShell } from './workspace-shell';
 
 export const metadata: Metadata = {
-  title: 'RelayPress Operator',
-  description: 'The human approval and publication control plane for RelayPress.',
+  title: 'PublishOps Operator',
+  description: 'The human approval and publication control plane for PublishOps.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

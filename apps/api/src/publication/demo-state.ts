@@ -13,7 +13,7 @@ const firstBlocks: ContentBlock[] = [
   {
     type: 'quote',
     text: 'Own the publication state. Rent the pipes.',
-    attribution: 'RelayPress operating principle',
+    attribution: 'PublishOps operating principle',
   },
   { type: 'paywall' },
   { type: 'heading', level: 2, text: 'What we are building next' },

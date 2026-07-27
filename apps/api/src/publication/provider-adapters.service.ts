@@ -92,11 +92,11 @@ export class ProviderAdaptersService {
     const html = `
       <div style="display:none;max-height:0;overflow:hidden">${escapeHtml(input.previewText ?? input.title)}</div>
       <main style="font-family:Arial,sans-serif;color:#171717;max-width:620px;margin:0 auto;padding:40px 24px">
-        <div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ef4f32;margin-bottom:32px">RelayPress</div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ef4f32;margin-bottom:32px">PublishOps</div>
         <h1 style="font-family:Georgia,serif;font-size:42px;line-height:1.05;letter-spacing:-.03em;margin:0 0 28px">${escapeHtml(input.title)}</h1>
         ${renderBlocks(input.blocks)}
         <footer style="border-top:1px solid #ddd;margin-top:40px;padding-top:20px;font-size:12px;color:#666">
-          You are receiving this because you subscribed to RelayPress.
+          You are receiving this because you subscribed to PublishOps.
           <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#555">Unsubscribe</a>
         </footer>
       </main>`;
@@ -140,8 +140,8 @@ export class ProviderAdaptersService {
       automatic_tax: { enabled: true },
       success_url: `${publicUrl}/subscribe?status=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${publicUrl}/subscribe?status=cancelled`,
-      metadata: { publication: 'relaypress' },
-      subscription_data: { metadata: { publication: 'relaypress' } },
+      metadata: { publication: 'publishops' },
+      subscription_data: { metadata: { publication: 'publishops' } },
     });
     if (!session.url) throw new ServiceUnavailableException('Stripe returned no Checkout URL');
     return { url: session.url, demo: false };

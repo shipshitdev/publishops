@@ -7,7 +7,7 @@ type ProxyContext = {
 async function proxy(request: Request, context: ProxyContext) {
   const apiUrl = process.env.API_URL;
   if (!apiUrl) {
-    return NextResponse.json({ error: 'RelayPress API is not connected' }, { status: 503 });
+    return NextResponse.json({ error: 'PublishOps API is not connected' }, { status: 503 });
   }
   const { path } = await context.params;
   const incomingUrl = new URL(request.url);

@@ -15,7 +15,7 @@ import { PublicationService } from './publication.service';
 
 const tools = [
   {
-    name: 'relaypress_list_issues',
+    name: 'publishops_list_issues',
     description: 'List publication issues and their editorial workflow state.',
     inputSchema: {
       type: 'object',
@@ -24,7 +24,7 @@ const tools = [
     },
   },
   {
-    name: 'relaypress_create_issue',
+    name: 'publishops_create_issue',
     description: 'Create a structured issue draft. This never sends email.',
     inputSchema: {
       type: 'object',
@@ -42,7 +42,7 @@ const tools = [
     },
   },
   {
-    name: 'relaypress_add_source',
+    name: 'publishops_add_source',
     description: 'Attach a source URL and provenance metadata to an issue.',
     inputSchema: {
       type: 'object',
@@ -57,7 +57,7 @@ const tools = [
     },
   },
   {
-    name: 'relaypress_add_revision',
+    name: 'publishops_add_revision',
     description: 'Create a new immutable revision for an unpublished issue.',
     inputSchema: {
       type: 'object',
@@ -74,7 +74,7 @@ const tools = [
     },
   },
   {
-    name: 'relaypress_request_approval',
+    name: 'publishops_request_approval',
     description: 'Move a draft into human review. Does not approve or send it.',
     inputSchema: {
       type: 'object',
@@ -84,7 +84,7 @@ const tools = [
     },
   },
   {
-    name: 'relaypress_publish_issue',
+    name: 'publishops_publish_issue',
     description:
       'Publish an approved issue to the web and Resend. Fails without recorded human approval.',
     inputSchema: {
@@ -99,7 +99,7 @@ const tools = [
     },
   },
   {
-    name: 'relaypress_list_deliveries',
+    name: 'publishops_list_deliveries',
     description: 'Inspect recent Resend delivery state and suppression counts.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
@@ -127,7 +127,7 @@ export class McpController {
         result: {
           protocolVersion: '2025-06-18',
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'relaypress', version: '0.1.0' },
+          serverInfo: { name: 'publishops', version: '0.1.0' },
         },
       };
     }
@@ -178,31 +178,31 @@ export class McpController {
 
   private async callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
     switch (name) {
-      case 'relaypress_list_issues':
+      case 'publishops_list_issues':
         return this.publication.listIssues({
           query: typeof args.query === 'string' ? args.query : undefined,
         });
-      case 'relaypress_create_issue':
+      case 'publishops_create_issue':
         return this.publication.createIssue(await this.validated(CreateIssueDto, args));
-      case 'relaypress_add_source': {
+      case 'publishops_add_source': {
         const { issueId, ...source } = args;
         return this.publication.addSource(
           this.requiredString(args, 'issueId'),
           await this.validated(AddSourceDto, source),
         );
       }
-      case 'relaypress_add_revision': {
+      case 'publishops_add_revision': {
         const { issueId, ...revision } = args;
         return this.publication.addRevision(
           this.requiredString(args, 'issueId'),
           await this.validated(CreateRevisionDto, revision),
         );
       }
-      case 'relaypress_request_approval': {
+      case 'publishops_request_approval': {
         const actor = await this.validated(ActorDto, { actor: args.actor });
         return this.publication.requestApproval(this.requiredString(args, 'issueId'), actor);
       }
-      case 'relaypress_publish_issue': {
+      case 'publishops_publish_issue': {
         const actor = args.scheduledAt
           ? await this.validated(ScheduleDto, {
               actor: args.actor,
@@ -215,7 +215,7 @@ export class McpController {
           typeof args.scheduledAt === 'string' ? args.scheduledAt : undefined,
         );
       }
-      case 'relaypress_list_deliveries':
+      case 'publishops_list_deliveries':
         return this.publication.listDeliveries();
       default:
         throw new Error(`Unknown tool: ${name}`);

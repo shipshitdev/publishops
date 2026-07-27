@@ -1,6 +1,6 @@
 ---
 version: "alpha"
-name: relaypress Design System
+name: publishops Design System
 description: "Editorial modernist system: warm paper publication surfaces, restrained operator chrome, vermilion actions, and explicit authority states."
 
 colors:
@@ -118,7 +118,7 @@ components:
 
 ## Overview
 
-RelayPress pairs an editorial, paper-like public surface with a compact operator workspace. Vermilion identifies callable actions and agent activity; green identifies decisions and completed delivery.
+PublishOps pairs an editorial, paper-like public surface with a compact operator workspace. Vermilion identifies callable actions and agent activity; green identifies decisions and completed delivery.
 
 ## Colors
 

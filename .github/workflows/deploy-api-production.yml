@@ -86,7 +86,7 @@ jobs:
               --instance-ids "$INSTANCE_ID" \
               --document-name AWS-RunShellScript \
               --parameters "$parameters" \
-              --comment "Deploy RelayPress API ${GITHUB_SHA}" \
+              --comment "Deploy PublishOps API ${GITHUB_SHA}" \
               --query "Command.CommandId" \
               --output text
           )"

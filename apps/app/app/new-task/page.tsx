@@ -31,7 +31,7 @@ export default function NewIssuePage() {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL;
       if (apiUrl) {
-        const response = await fetch('/api/relaypress/v1/issues', {
+        const response = await fetch('/api/publishops/v1/issues', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(payload),

@@ -4,7 +4,7 @@ import { formatIssueDate, getPublishedIssues } from '../lib/publication';
 
 export const metadata: Metadata = {
   title: 'Archive',
-  description: 'Every published RelayPress edition.',
+  description: 'Every published PublishOps edition.',
 };
 
 export default async function ArchivePage() {

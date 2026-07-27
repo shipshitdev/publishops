@@ -22,7 +22,7 @@ export default async function LandingPage() {
               Software for the people building after software.
             </h1>
             <p className="mt-10 max-w-2xl font-serif text-2xl leading-[1.35] text-secondary md:text-3xl">
-              RelayPress is a publication about agents—and the first publication operated through an
+              PublishOps is a publication about agents—and the first publication operated through an
               API built for them.
             </p>
           </div>
@@ -34,7 +34,7 @@ export default async function LandingPage() {
               <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 text-sm">
                 <div>
                   <dt className="text-muted">Editorial state</dt>
-                  <dd className="mt-1 font-semibold">RelayPress</dd>
+                  <dd className="mt-1 font-semibold">PublishOps</dd>
                 </div>
                 <div>
                   <dt className="text-muted">Delivery</dt>
@@ -156,7 +156,7 @@ export default async function LandingPage() {
 {
   "method": "tools/call",
   "params": {
-    "name": "relaypress_publish_issue",
+    "name": "publishops_publish_issue",
     "arguments": {
       "issueId": "iss_01",
       "actor": "vincent"
@@ -208,7 +208,7 @@ export default async function LandingPage() {
 
       <footer className="border-t border-border bg-secondary">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-5 px-5 py-10 font-mono text-[10px] uppercase tracking-[0.14em] text-muted md:flex-row md:items-center md:justify-between md:px-10">
-          <span>RelayPress © {new Date().getFullYear()}</span>
+          <span>PublishOps © {new Date().getFullYear()}</span>
           <span>Canonical state / Portable audience / Human authority</span>
         </div>
       </footer>
