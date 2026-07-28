@@ -29,6 +29,7 @@ export type Overview = {
   pendingApprovals: number;
   subscribers: number;
   paidSubscribers: number;
+  complimentarySubscribers: number;
   latestIssues: OperatorIssue[];
 };
 
@@ -44,6 +45,43 @@ export type Delivery = {
   complained: number;
   scheduledAt?: string | null;
   sentAt: string | null;
+};
+
+export type Member = {
+  id: string;
+  email: string;
+  name: string | null;
+  status: string;
+  tier: 'FREE' | 'PAID' | 'COMPLIMENTARY';
+  complimentaryGrantedAt: string | null;
+  complimentaryGrantedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type GiftInvitation = {
+  id: string;
+  email: string;
+  name: string | null;
+  message: string | null;
+  status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED' | 'FAILED';
+  giftedBy: string;
+  monthlyValueCents: number;
+  currency: string;
+  expiresAt: string;
+  acceptedAt: string | null;
+  createdAt: string;
+};
+
+export type MembershipOverview = {
+  members: Member[];
+  invitations: GiftInvitation[];
+  counts: {
+    active: number;
+    paid: number;
+    complimentary: number;
+    pendingInvitations: number;
+  };
 };
 
 export type Health = {

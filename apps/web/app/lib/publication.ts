@@ -19,6 +19,17 @@ export type PublicIssue = {
   publishedAt: string | null;
 };
 
+export type PublicGift = {
+  email: string;
+  name: string | null;
+  message: string | null;
+  status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED' | 'FAILED';
+  monthlyValueCents: number;
+  currency: string;
+  expiresAt: string;
+  claimable: boolean;
+};
+
 const demoIssues: PublicIssue[] = [
   {
     id: 'iss_agent_publication',
@@ -103,6 +114,20 @@ export async function getPublishedIssues(): Promise<PublicIssue[]> {
 export async function getPublishedIssue(slug: string): Promise<PublicIssue | null> {
   const issues = await getPublishedIssues();
   return issues.find((issue) => issue.slug === slug) ?? null;
+}
+
+export async function getGift(token: string): Promise<PublicGift | null> {
+  const apiUrl = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL;
+  if (!apiUrl) return null;
+  try {
+    const response = await fetch(`${apiUrl}/v1/public/gifts/${encodeURIComponent(token)}`, {
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as PublicGift;
+  } catch {
+    return null;
+  }
 }
 
 export function formatIssueDate(value: string | null): string {

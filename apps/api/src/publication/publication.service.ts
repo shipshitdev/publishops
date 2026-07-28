@@ -500,13 +500,17 @@ export class PublicationService {
         pendingApprovals: pending,
         subscribers: 2847 + this.subscribers.size,
         paidSubscribers: 312,
+        complimentarySubscribers: 0,
         latestIssues: issues.slice(0, 4),
       };
     }
     const publicationId = await this.ensurePublicationId();
-    const [subscribers, paidSubscribers] = await Promise.all([
+    const [subscribers, paidSubscribers, complimentarySubscribers] = await Promise.all([
       this.prisma.subscriber.count({ where: { publicationId, status: 'ACTIVE' } }),
       this.prisma.subscriber.count({ where: { publicationId, status: 'ACTIVE', tier: 'PAID' } }),
+      this.prisma.subscriber.count({
+        where: { publicationId, status: 'ACTIVE', tier: 'COMPLIMENTARY' },
+      }),
     ]);
     return {
       mode: 'production',
@@ -515,6 +519,7 @@ export class PublicationService {
       pendingApprovals: pending,
       subscribers,
       paidSubscribers,
+      complimentarySubscribers,
       latestIssues: issues.slice(0, 4),
     };
   }
@@ -620,10 +625,18 @@ export class PublicationService {
     }
     if (event.type === 'customer.subscription.deleted') {
       const subscription = event.data.object as Stripe.Subscription;
-      await this.prisma.subscriber.updateMany({
+      const subscriber = await this.prisma.subscriber.findUnique({
         where: { stripeSubscriptionId: subscription.id },
-        data: { tier: 'FREE' },
       });
+      if (subscriber) {
+        await this.prisma.subscriber.update({
+          where: { id: subscriber.id },
+          data: {
+            tier: subscriber.complimentaryGrantedAt ? 'COMPLIMENTARY' : 'FREE',
+            stripeSubscriptionId: null,
+          },
+        });
+      }
     }
     await this.prisma.webhookEvent.create({
       data: {

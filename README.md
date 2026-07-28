@@ -95,9 +95,34 @@ Checkout uses Stripe-hosted subscription Checkout with automatic tax enabled. We
 
 Agent mutations require `Authorization: Bearer $PUBLISHOPS_AGENT_TOKEN` when production mode is enabled. Human approvals require an invite-only Better Auth operator session and are intentionally unavailable to MCP clients.
 
+Published content does not require an API key. A server-rendered site such as
+genfeed.ai should fetch the public JSON API and cache it at the edge:
+
+```ts
+const issues = await fetch('https://api.publishops.dev/v1/public/issues', {
+  headers: { 'x-publication-host': 'publishops.dev' },
+  next: { revalidate: 60 },
+}).then((response) => response.json());
+
+const issue = await fetch(
+  `https://api.publishops.dev/v1/public/issues/${encodeURIComponent(slug)}`,
+  {
+    headers: { 'x-publication-host': 'publishops.dev' },
+    next: { revalidate: 60 },
+  },
+).then((response) => response.json());
+```
+
+This keeps provider and agent credentials off the consumer site. Render syndicated
+copies with `https://publishops.dev/issues/:slug` as their canonical URL unless the
+custom domain is intended to become the article's primary home. Browser-side CORS
+is deliberately restricted; integrations should fetch on the server.
+
 Core operations:
 
 ```text
+GET  /v1/public/issues
+GET  /v1/public/issues/:slug
 POST /v1/issues
 POST /v1/issues/:id/revisions
 POST /v1/issues/:id/sources
@@ -110,6 +135,10 @@ GET  /v1/domains
 POST /v1/domains
 POST /v1/domains/:id/verify
 DELETE /v1/domains/:id
+GET  /v1/members
+POST /v1/gifts
+GET  /v1/public/gifts/:token
+POST /v1/public/gifts/:token/claim
 ```
 
 The agent-safe portion of the workflow is available at `POST /mcp` through:
@@ -135,7 +164,18 @@ bun run --cwd apps/api db:migrate
 bun run --cwd apps/api db:deploy
 ```
 
-The schema stores publications, verified publication domains, issues, immutable revisions, sources, approvals, releases, subscribers, deliveries, idempotency records, and webhook events.
+The schema stores publications, verified publication domains, issues, immutable revisions, sources, approvals, releases, subscribers, complimentary gift invitations, deliveries, idempotency records, and webhook events.
+
+## Founding Reader gifts
+
+The operator can send a personal 30-day invitation for a complimentary lifetime
+membership. The email presents the real €12 monthly member price, but requires no
+card or Stripe Checkout. A recipient becomes an active subscriber only after
+claiming the invitation and explicitly consenting to receive the newsletter.
+
+Gift state is canonical in Postgres and separate from Stripe billing. If a gifted
+reader later pays and then cancels, the Stripe webhook restores their
+`COMPLIMENTARY` entitlement instead of downgrading them to `FREE`.
 
 ## Custom publication domains
 

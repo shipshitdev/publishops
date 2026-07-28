@@ -6,6 +6,9 @@ const PUBLIC_PATHS = ['/forgot-password', '/reset-password', '/sign-in', '/sign-
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (process.env.NODE_ENV !== 'production' && process.env.DEMO_MODE === 'true') {
+    return NextResponse.next();
+  }
   const isAuthApi = pathname.startsWith('/api/auth/');
   const isPublic = PUBLIC_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),

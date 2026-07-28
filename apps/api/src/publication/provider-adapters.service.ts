@@ -56,15 +56,105 @@ export class ProviderAdaptersService {
       return null;
     }
     const [firstName, ...lastNameParts] = (input.name ?? '').trim().split(/\s+/);
-    const { data, error } = await this.resend.contacts.create({
+    const existing = await this.resend.contacts.get({ email: input.email });
+    if (existing.data) {
+      const updated = await this.resend.contacts.update({
+        email: input.email,
+        firstName: firstName || null,
+        lastName: lastNameParts.join(' ') || null,
+        unsubscribed: false,
+      });
+      if (updated.error) {
+        throw new ServiceUnavailableException(
+          `Resend contact sync failed: ${updated.error.message}`,
+        );
+      }
+      if (process.env.RESEND_SEGMENT_ID) {
+        const segments = await this.resend.contacts.segments.list({ email: input.email });
+        if (segments.error) {
+          throw new ServiceUnavailableException(
+            `Resend contact sync failed: ${segments.error.message}`,
+          );
+        }
+        const isAttached = segments.data?.data.some(
+          (segment) => segment.id === process.env.RESEND_SEGMENT_ID,
+        );
+        if (!isAttached) {
+          const attached = await this.resend.contacts.segments.add({
+            email: input.email,
+            segmentId: process.env.RESEND_SEGMENT_ID,
+          });
+          if (attached.error) {
+            throw new ServiceUnavailableException(
+              `Resend contact sync failed: ${attached.error.message}`,
+            );
+          }
+        }
+      }
+      return updated.data?.id ?? existing.data.id;
+    }
+    if (existing.error?.statusCode !== 404) {
+      throw new ServiceUnavailableException(
+        `Resend contact sync failed: ${existing.error.message}`,
+      );
+    }
+    const created = await this.resend.contacts.create({
       email: input.email,
       firstName: firstName || undefined,
       lastName: lastNameParts.join(' ') || undefined,
       unsubscribed: false,
       segments: process.env.RESEND_SEGMENT_ID ? [{ id: process.env.RESEND_SEGMENT_ID }] : undefined,
     });
-    if (error)
-      throw new ServiceUnavailableException(`Resend contact sync failed: ${error.message}`);
+    if (created.error) {
+      throw new ServiceUnavailableException(`Resend contact sync failed: ${created.error.message}`);
+    }
+    return created.data?.id ?? null;
+  }
+
+  async sendGiftInvitation(input: {
+    invitationId: string;
+    email: string;
+    name?: string;
+    message?: string;
+    claimUrl: string;
+    giftedBy: string;
+  }): Promise<string | null> {
+    if (!this.resend) {
+      if (process.env.DEMO_MODE === 'false') {
+        throw new ServiceUnavailableException('RESEND_API_KEY is not configured');
+      }
+      return null;
+    }
+    if (!process.env.RESEND_FROM) {
+      throw new ServiceUnavailableException('RESEND_FROM is required');
+    }
+    const greeting = input.name ? `Hi ${escapeHtml(input.name)},` : 'Hi,';
+    const personalMessage = input.message
+      ? `<blockquote style="border-left:3px solid #c63a1f;margin:28px 0;padding:4px 0 4px 18px;font-family:Georgia,serif;font-size:20px;line-height:1.5">${escapeHtml(input.message)}</blockquote>`
+      : '';
+    const html = `
+      <main style="font-family:Arial,sans-serif;color:#191815;max-width:620px;margin:0 auto;padding:44px 24px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c63a1f;margin-bottom:32px">PublishOps / Founding Reader</div>
+        <p style="font-size:16px;line-height:1.7;margin:0 0 20px">${greeting}</p>
+        <h1 style="font-family:Georgia,serif;font-size:46px;line-height:1.02;letter-spacing:-.035em;margin:0 0 24px">Vincent is giving you a lifetime membership.</h1>
+        <p style="font-size:17px;line-height:1.7;color:#504d46;margin:0 0 20px">PublishOps normally costs €12 per month. Your Founding Reader membership is complimentary for life—no card, checkout, or renewal.</p>
+        ${personalMessage}
+        <a href="${escapeHtml(input.claimUrl)}" style="display:inline-block;background:#c63a1f;color:#fffaf2;text-decoration:none;padding:15px 20px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Accept the gift</a>
+        <p style="font-size:12px;line-height:1.7;color:#7d786e;margin:26px 0 0">The invitation expires in 30 days. Membership does not.</p>
+        <footer style="border-top:1px solid #ded6c6;margin-top:40px;padding-top:20px;font-size:12px;line-height:1.7;color:#7d786e">Sent personally by ${escapeHtml(input.giftedBy)} through PublishOps. You will only join the newsletter after accepting.</footer>
+      </main>`;
+    const { data, error } = await this.resend.emails.send(
+      {
+        from: process.env.RESEND_FROM,
+        to: input.email,
+        subject: 'A lifetime PublishOps membership, from Vincent',
+        html,
+      },
+      { idempotencyKey: `publishops-gift-${input.invitationId}` },
+    );
+    if (error) {
+      throw new ServiceUnavailableException(`Gift invitation failed: ${error.message}`);
+    }
     return data?.id ?? null;
   }
 

@@ -4,6 +4,12 @@ import { AgentTokenGuard } from './agent-token.guard';
 import { ApprovalTokenGuard } from './approval-token.guard';
 import { DomainService } from './domain.service';
 import { McpController } from './mcp.controller';
+import {
+  GiftMembershipController,
+  OperatorMembershipController,
+  PublicMembershipController,
+} from './membership.controller';
+import { MembershipService } from './membership.service';
 import { ProviderAdaptersService } from './provider-adapters.service';
 import {
   AgentPublicationController,
@@ -19,6 +25,9 @@ import { WebhooksController } from './webhooks.controller';
     PublicPublicationController,
     AgentPublicationController,
     ApprovalPublicationController,
+    PublicMembershipController,
+    OperatorMembershipController,
+    GiftMembershipController,
     WebhooksController,
     McpController,
   ],
@@ -26,6 +35,7 @@ import { WebhooksController } from './webhooks.controller';
     PublicationService,
     DomainService,
     ProviderAdaptersService,
+    MembershipService,
     AgentTokenGuard,
     ApprovalTokenGuard,
   ],
