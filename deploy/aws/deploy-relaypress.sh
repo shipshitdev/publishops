@@ -92,6 +92,9 @@ required_keys=(
   AUTH_EMAIL_FROM
   RESEND_API_KEY
   RESEND_FROM
+  VERCEL_TOKEN
+  VERCEL_TEAM_ID
+  VERCEL_PUBLIC_PROJECT_ID
 )
 for required_key in "${required_keys[@]}"; do
   if [[ -z "${seen_keys[$required_key]:-}" ]]; then

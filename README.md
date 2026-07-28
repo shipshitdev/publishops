@@ -53,6 +53,9 @@ Configure:
 | `DATABASE_URL` | API | Prisma 7 PostgreSQL connection |
 | `PUBLISHOPS_AGENT_TOKEN` | API | Bearer token for agent mutations |
 | `BETTER_AUTH_*` | API + operator server | Invite-only operator authentication |
+| `VERCEL_TOKEN` | API | Server-only access token scoped to the frontend project team |
+| `VERCEL_TEAM_ID` | API | Team that owns the public Vercel project |
+| `VERCEL_PUBLIC_PROJECT_ID` | API | Public frontend project receiving publication domains |
 | `RESEND_API_KEY` | API | Resend server credential |
 | `RESEND_FROM` | API | Verified sender identity |
 | `RESEND_SEGMENT_ID` | API | Target segment for Broadcasts |
@@ -103,6 +106,10 @@ POST /v1/issues/:id/approve
 POST /v1/issues/:id/publish
 POST /v1/issues/:id/schedule
 GET  /v1/deliveries
+GET  /v1/domains
+POST /v1/domains
+POST /v1/domains/:id/verify
+DELETE /v1/domains/:id
 ```
 
 The agent-safe portion of the workflow is available at `POST /mcp` through:
@@ -114,6 +121,9 @@ The agent-safe portion of the workflow is available at `POST /mcp` through:
 - `publishops_request_approval`
 - `publishops_publish_issue`
 - `publishops_list_deliveries`
+- `publishops_list_domains`
+- `publishops_add_domain`
+- `publishops_verify_domain`
 
 The MCP endpoint is stateless Streamable HTTP JSON-RPC. `publishops_publish_issue` fails unless the current revision has a recorded human approval through the operator surface.
 
@@ -125,7 +135,20 @@ bun run --cwd apps/api db:migrate
 bun run --cwd apps/api db:deploy
 ```
 
-The schema stores publications, issues, immutable revisions, sources, approvals, releases, subscribers, deliveries, idempotency records, and webhook events.
+The schema stores publications, verified publication domains, issues, immutable revisions, sources, approvals, releases, subscribers, deliveries, idempotency records, and webhook events.
+
+## Custom publication domains
+
+Operators and agents can attach a customer-owned apex domain or subdomain. The API
+adds the hostname to the public Vercel project, persists its publication mapping,
+and returns Vercel's current A/CNAME and ownership-verification records. After DNS
+is configured at the customer's registrar, `POST /v1/domains/:id/verify` activates
+the mapping and Vercel provisions TLS. Domain removal requires a human operator
+session; MCP clients cannot remove domains.
+
+The public Next.js app forwards its incoming hostname to the AWS API for publication
+resolution. The editorial API, database, authentication, Resend, and Stripe services
+remain on AWS; Vercel only serves the frontend and manages its edge hostname/TLS.
 
 ## Verification
 

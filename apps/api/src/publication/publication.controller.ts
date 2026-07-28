@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   Inject,
@@ -13,10 +14,12 @@ import {
 import type { AuthenticatedRequest } from '../auth/request-auth';
 import { AgentTokenGuard } from './agent-token.guard';
 import { ApprovalTokenGuard } from './approval-token.guard';
+import { DomainService } from './domain.service';
 import { ProviderAdaptersService } from './provider-adapters.service';
 // biome-ignore lint/style/useImportType: Nest reads DTO classes from emitted runtime metadata.
 import {
   ActorDto,
+  AddDomainDto,
   AddSourceDto,
   CheckoutDto,
   CreateIssueDto,
@@ -35,18 +38,18 @@ export class PublicPublicationController {
   ) {}
 
   @Get('issues')
-  listIssues() {
-    return this.publication.listIssues({ publishedOnly: true });
+  listIssues(@Headers('x-publication-host') hostname?: string) {
+    return this.publication.listIssues({ publishedOnly: true, hostname });
   }
 
   @Get('issues/:slug')
-  getIssue(@Param('slug') slug: string) {
-    return this.publication.getIssue(slug, true);
+  getIssue(@Param('slug') slug: string, @Headers('x-publication-host') hostname?: string) {
+    return this.publication.getIssue(slug, true, hostname);
   }
 
   @Post('subscribe')
-  subscribe(@Body() dto: SubscribeDto) {
-    return this.publication.subscribe(dto);
+  subscribe(@Body() dto: SubscribeDto, @Headers('x-publication-host') hostname?: string) {
+    return this.publication.subscribe(dto, hostname);
   }
 
   @Post('billing/checkout')
@@ -61,6 +64,7 @@ export class AgentPublicationController {
   constructor(
     @Inject(PublicationService) private readonly publication: PublicationService,
     @Inject(ProviderAdaptersService) private readonly providers: ProviderAdaptersService,
+    @Inject(DomainService) private readonly domains: DomainService,
   ) {}
 
   @Get('overview')
@@ -81,6 +85,21 @@ export class AgentPublicationController {
   @Get('deliveries')
   listDeliveries() {
     return this.publication.listDeliveries();
+  }
+
+  @Get('domains')
+  listDomains() {
+    return this.domains.list();
+  }
+
+  @Post('domains')
+  addDomain(@Body() dto: AddDomainDto) {
+    return this.domains.add(dto.hostname);
+  }
+
+  @Post('domains/:id/verify')
+  verifyDomain(@Param('id') id: string) {
+    return this.domains.verify(id);
   }
 
   @Post('issues')
@@ -130,11 +149,19 @@ export class AgentPublicationController {
 @Controller('v1')
 @UseGuards(ApprovalTokenGuard)
 export class ApprovalPublicationController {
-  constructor(@Inject(PublicationService) private readonly publication: PublicationService) {}
+  constructor(
+    @Inject(PublicationService) private readonly publication: PublicationService,
+    @Inject(DomainService) private readonly domains: DomainService,
+  ) {}
 
   @Post('issues/:id/approve')
   approve(@Param('id') id: string, @Body() dto: ActorDto, @Req() request: AuthenticatedRequest) {
     const actor = request.operatorSession?.user.email ?? dto.actor;
     return this.publication.approve(id, { actor });
+  }
+
+  @Delete('domains/:id')
+  removeDomain(@Param('id') id: string) {
+    return this.domains.remove(id);
   }
 }

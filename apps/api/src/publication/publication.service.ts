@@ -10,6 +10,7 @@ import type Stripe from 'stripe';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { demoIssues } from './demo-state';
+import { isPlatformHostname, requestHostname } from './domain-name';
 import { ProviderAdaptersService } from './provider-adapters.service';
 import type {
   ActorDto,
@@ -60,12 +61,17 @@ export class PublicationService {
         resend: Boolean(process.env.RESEND_API_KEY),
         stripe: Boolean(process.env.STRIPE_SECRET_KEY),
         postgres: this.prisma.enabled,
+        vercelDomains: Boolean(
+          process.env.VERCEL_TOKEN &&
+            process.env.VERCEL_TEAM_ID &&
+            process.env.VERCEL_PUBLIC_PROJECT_ID,
+        ),
       },
       safeSendGate: 'human-approval-required',
     };
   }
 
-  private async publicationId(): Promise<string> {
+  async ensurePublicationId(): Promise<string> {
     const publication = await this.prisma.publication.upsert({
       where: { slug: PUBLICATION.slug },
       update: {
@@ -75,7 +81,37 @@ export class PublicationService {
       },
       create: PUBLICATION,
     });
+    await this.prisma.publicationDomain.upsert({
+      where: { hostname: PUBLICATION.domain },
+      update: {
+        publicationId: publication.id,
+        status: 'VERIFIED',
+        isPrimary: true,
+        error: null,
+      },
+      create: {
+        publicationId: publication.id,
+        hostname: PUBLICATION.domain,
+        status: 'VERIFIED',
+        isPrimary: true,
+        verifiedAt: new Date(),
+        lastCheckedAt: new Date(),
+      },
+    });
     return publication.id;
+  }
+
+  private async publicationIdForHostname(hostname?: string): Promise<string> {
+    const normalized = requestHostname(hostname);
+    if (!this.prisma.enabled || isPlatformHostname(normalized)) {
+      return this.ensurePublicationId();
+    }
+    const domain = await this.prisma.publicationDomain.findFirst({
+      where: { hostname: normalized, status: 'VERIFIED' },
+      select: { publicationId: true },
+    });
+    if (!domain) throw new NotFoundException('Publication domain not found');
+    return domain.publicationId;
   }
 
   private mapIssue(issue: {
@@ -118,7 +154,7 @@ export class PublicationService {
   }
 
   async listIssues(
-    options: { publishedOnly?: boolean; query?: string } = {},
+    options: { publishedOnly?: boolean; query?: string; hostname?: string } = {},
   ): Promise<IssueView[]> {
     if (!this.prisma.enabled) {
       return [...this.issues.values()]
@@ -131,7 +167,7 @@ export class PublicationService {
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map(({ sources: _, ...issue }) => issue);
     }
-    const publicationId = await this.publicationId();
+    const publicationId = await this.publicationIdForHostname(options.hostname);
     const rows = await this.prisma.issue.findMany({
       where: {
         publicationId,
@@ -153,8 +189,8 @@ export class PublicationService {
     return rows.map((row) => this.mapIssue(row));
   }
 
-  async getIssue(idOrSlug: string, publishedOnly = false): Promise<IssueView> {
-    const issues = await this.listIssues({ publishedOnly });
+  async getIssue(idOrSlug: string, publishedOnly = false, hostname?: string): Promise<IssueView> {
+    const issues = await this.listIssues({ publishedOnly, hostname });
     const issue = issues.find(
       (candidate) => candidate.id === idOrSlug || candidate.slug === idOrSlug,
     );
@@ -187,7 +223,7 @@ export class PublicationService {
       const { sources: _, ...view } = issue;
       return view;
     }
-    const publicationId = await this.publicationId();
+    const publicationId = await this.ensurePublicationId();
     const issue = await this.prisma.issue.create({
       data: {
         publicationId,
@@ -423,14 +459,14 @@ export class PublicationService {
     };
   }
 
-  async subscribe(dto: SubscribeDto): Promise<Record<string, unknown>> {
+  async subscribe(dto: SubscribeDto, hostname?: string): Promise<Record<string, unknown>> {
     const email = dto.email.trim().toLowerCase();
     const resendContactId = await this.providers.syncContact({ email, name: dto.name });
     if (!this.prisma.enabled) {
       this.subscribers.set(email, { email, name: dto.name, status: 'ACTIVE', tier: 'FREE' });
       return { subscribed: true, email, mode: 'demo', resendContactId };
     }
-    const publicationId = await this.publicationId();
+    const publicationId = await this.publicationIdForHostname(hostname);
     const subscriber = await this.prisma.subscriber.upsert({
       where: { publicationId_email: { publicationId, email } },
       update: {
@@ -467,7 +503,7 @@ export class PublicationService {
         latestIssues: issues.slice(0, 4),
       };
     }
-    const publicationId = await this.publicationId();
+    const publicationId = await this.ensurePublicationId();
     const [subscribers, paidSubscribers] = await Promise.all([
       this.prisma.subscriber.count({ where: { publicationId, status: 'ACTIVE' } }),
       this.prisma.subscriber.count({ where: { publicationId, status: 'ACTIVE', tier: 'PAID' } }),
@@ -558,7 +594,7 @@ export class PublicationService {
       const session = event.data.object as Stripe.Checkout.Session;
       const email = session.customer_details?.email?.toLowerCase();
       if (email) {
-        const publicationId = await this.publicationId();
+        const publicationId = await this.ensurePublicationId();
         await this.prisma.subscriber.upsert({
           where: { publicationId_email: { publicationId, email } },
           update: {
