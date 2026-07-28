@@ -2,12 +2,15 @@
 
 import { Button, Card, CardContent, Input } from '@shipshitdev/ui';
 import { useMemo, useState } from 'react';
+import { type OperatorIssue, operatorApi } from '../lib/operator-api';
 
 export default function NewIssuePage() {
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState('');
   const [summary, setSummary] = useState('');
   const [state, setState] = useState<'idle' | 'working' | 'created' | 'error'>('idle');
+  const [createdIssue, setCreatedIssue] = useState<OperatorIssue | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const slug = useMemo(
     () =>
       title
@@ -29,36 +32,30 @@ export default function NewIssuePage() {
       createdBy: 'operator-workspace',
     };
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-      if (apiUrl) {
-        const response = await fetch('/api/publishops/v1/issues', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!response.ok) throw new Error('Create failed');
-      } else {
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
+      const issue = await operatorApi<OperatorIssue>('/v1/issues', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      setCreatedIssue(issue);
+      setMessage(null);
       setState('created');
-    } catch {
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'The API rejected this draft');
       setState('error');
     }
   }
 
   return (
     <>
-      <header className="flex min-h-16 items-center justify-between border-b border-border px-6">
+      <header className="flex min-h-[84px] items-center justify-between border-b border-border px-5 sm:px-8">
         <div>
-          <h1 className="text-sm font-semibold">Compose a new issue</h1>
-          <p className="mt-0.5 text-[11px] text-muted">
-            The operator UI and agent API write the same structured draft.
-          </p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">Editorial</p>
+          <h1 className="mt-1 text-xl font-semibold tracking-[-0.035em]">Compose issue</h1>
         </div>
-        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">Cmd N</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">⌘ N</span>
       </header>
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-7 xl:p-10">
+        <div className="mx-auto grid max-w-[1400px] gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(340px,0.7fr)]">
           <Card className="border-border bg-elevated shadow-none">
             <CardContent className="p-6">
               <form onSubmit={createIssue} className="space-y-5">
@@ -129,8 +126,17 @@ export default function NewIssuePage() {
                 </div>
                 {state === 'error' ? (
                   <p role="alert" className="text-[10px] text-danger">
-                    The draft could not be created. Check the API connection.
+                    {message}
                   </p>
+                ) : null}
+                {createdIssue ? (
+                  <div className="border border-success/20 bg-success/5 p-4 text-xs text-success">
+                    Draft <strong>{createdIssue.title}</strong> is now stored in Postgres as
+                    revision v{createdIssue.version}.{' '}
+                    <a href="/search" className="font-semibold underline">
+                      Open issue library
+                    </a>
+                  </div>
                 ) : null}
               </form>
             </CardContent>

@@ -1,68 +1,128 @@
+'use client';
+
 import { Card, CardContent } from '@shipshitdev/ui';
-import { activity } from '../lib/operator-data';
+import { useQuery } from '@tanstack/react-query';
+import { type Delivery, type OperatorIssue, operatorApi, relativeTime } from '../lib/operator-api';
+
+type OperationalEvent = {
+  id: string;
+  timestamp: string | null;
+  kind: 'delivery' | 'issue';
+  operation: string;
+  target: string;
+  detail: string;
+};
 
 export default function ActivityPage() {
+  const issues = useQuery({
+    queryKey: ['issues'],
+    queryFn: () => operatorApi<OperatorIssue[]>('/v1/issues'),
+  });
+  const deliveries = useQuery({
+    queryKey: ['deliveries'],
+    queryFn: () => operatorApi<Delivery[]>('/v1/deliveries'),
+  });
+  const events: OperationalEvent[] = [
+    ...(deliveries.data ?? []).map((delivery) => ({
+      id: delivery.id,
+      timestamp: delivery.sentAt ?? delivery.scheduledAt ?? null,
+      kind: 'delivery' as const,
+      operation: `Delivery ${delivery.status.toLowerCase()}`,
+      target: delivery.issue,
+      detail: `${delivery.delivered.toLocaleString()} delivered · ${delivery.bounced.toLocaleString()} bounced`,
+    })),
+    ...(issues.data ?? []).map((issue) => ({
+      id: issue.id,
+      timestamp: issue.updatedAt,
+      kind: 'issue' as const,
+      operation: `Issue ${issue.status.toLowerCase().replace('_', ' ')}`,
+      target: issue.title,
+      detail: `Revision ${issue.version} · ${issue.sourceCount} sources`,
+    })),
+  ].sort(
+    (left, right) =>
+      new Date(right.timestamp ?? 0).getTime() - new Date(left.timestamp ?? 0).getTime(),
+  );
+  const error = issues.error ?? deliveries.error;
+  const loading = issues.isLoading || deliveries.isLoading;
+
   return (
     <>
-      <header className="flex min-h-16 items-center justify-between border-b border-border px-6">
+      <header className="flex min-h-[84px] items-center justify-between border-b border-border px-5 sm:px-8">
         <div>
-          <h1 className="text-sm font-semibold">Activity and delivery</h1>
-          <p className="mt-0.5 text-[11px] text-muted">
-            One audit trail across humans, agents, Stripe, and Resend.
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+            Operations
           </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-[-0.035em]">Activity</h1>
         </div>
-        <button
-          type="button"
-          className="border border-border-strong px-3 py-2 font-mono text-[9px] uppercase tracking-[0.1em]"
-        >
-          Export JSONL
-        </button>
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+          Canonical state
+        </span>
       </header>
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto max-w-5xl">
-          <Card className="border-border bg-elevated shadow-none">
-            <CardContent className="p-0">
-              <div className="grid grid-cols-[90px_1fr] border-b border-border px-5 py-3 font-mono text-[8px] uppercase tracking-[0.13em] text-muted md:grid-cols-[90px_150px_1fr_170px]">
-                <span>Time</span>
-                <span className="hidden md:block">Actor</span>
-                <span>Operation</span>
-                <span className="hidden md:block">Target</span>
-              </div>
-              <div className="divide-y divide-border">
-                {activity.map((event) => (
-                  <div
-                    key={`${event.actor}-${event.time}`}
-                    className="grid grid-cols-[90px_1fr] gap-0 px-5 py-4 text-[10px] md:grid-cols-[90px_150px_1fr_170px]"
-                  >
-                    <span className="font-mono text-muted">{event.time}</span>
-                    <span className="hidden font-mono text-agent md:block">{event.actor}</span>
-                    <span>{event.action}</span>
-                    <span className="hidden truncate text-muted md:block">{event.target}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="border border-border bg-elevated p-4">
-              <p className="font-mono text-[8px] uppercase text-muted">Webhook replay protection</p>
-              <p className="mt-2 text-[11px] font-semibold text-success">
-                Active · provider event IDs
-              </p>
-            </div>
-            <div className="border border-border bg-elevated p-4">
-              <p className="font-mono text-[8px] uppercase text-muted">Broadcast idempotency</p>
-              <p className="mt-2 text-[11px] font-semibold text-success">
-                Active · release checksum
-              </p>
-            </div>
-            <div className="border border-border bg-elevated p-4">
-              <p className="font-mono text-[8px] uppercase text-muted">Suppression sync</p>
-              <p className="mt-2 text-[11px] font-semibold text-success">
-                Bounce · complaint · suppressed
-              </p>
-            </div>
+      <div className="flex-1 overflow-y-auto p-4 sm:p-7 xl:p-10">
+        <div className="mx-auto max-w-[1400px]">
+          <div className="mb-5 border-l-2 border-accent bg-secondary px-5 py-4">
+            <p className="text-sm font-semibold">No synthetic audit events</p>
+            <p className="mt-1 text-xs leading-5 text-secondary">
+              This feed is derived from real issue revisions and delivery records. Actor-level audit
+              events will appear only when the API persists them.
+            </p>
           </div>
+          {error ? (
+            <div className="border border-danger/20 bg-danger/5 p-6 text-sm text-danger">
+              {error instanceof Error ? error.message : 'Could not load operational activity'}
+            </div>
+          ) : (
+            <Card className="border-border bg-elevated shadow-none">
+              <CardContent className="p-0">
+                <div className="hidden grid-cols-[150px_120px_minmax(0,1fr)_240px] border-b border-border px-6 py-3 font-mono text-[9px] uppercase tracking-[0.13em] text-muted md:grid">
+                  <span>When</span>
+                  <span>Record</span>
+                  <span>Operation</span>
+                  <span>Detail</span>
+                </div>
+                <div className="divide-y divide-border">
+                  {loading ? (
+                    <div className="px-6 py-20 text-center text-sm text-muted">
+                      Loading production activity…
+                    </div>
+                  ) : (
+                    events.map((event) => (
+                      <article
+                        key={`${event.kind}:${event.id}`}
+                        className="grid gap-2 px-6 py-5 text-sm md:grid-cols-[150px_120px_minmax(0,1fr)_240px] md:items-center md:gap-0"
+                      >
+                        <span className="font-mono text-[10px] text-muted">
+                          {relativeTime(event.timestamp)}
+                        </span>
+                        <span
+                          className={[
+                            'font-mono text-[10px] uppercase tracking-[0.1em]',
+                            event.kind === 'delivery' ? 'text-success' : 'text-accent',
+                          ].join(' ')}
+                        >
+                          {event.kind}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-semibold">{event.operation}</p>
+                          <p className="mt-1 truncate text-xs text-muted">{event.target}</p>
+                        </div>
+                        <span className="text-xs text-secondary">{event.detail}</span>
+                      </article>
+                    ))
+                  )}
+                  {!loading && events.length === 0 ? (
+                    <div className="px-6 py-20 text-center">
+                      <p className="text-sm font-semibold">No operational records yet</p>
+                      <p className="mt-2 text-xs text-muted">
+                        Issue and delivery changes will appear here.
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </>

@@ -125,20 +125,18 @@ export default function DomainsPage() {
 
   return (
     <>
-      <header className="flex min-h-16 items-center justify-between border-b border-border px-6">
+      <header className="flex min-h-[84px] items-center justify-between border-b border-border px-5 sm:px-8">
         <div>
-          <h1 className="text-sm font-semibold">Publication domains</h1>
-          <p className="mt-0.5 text-[11px] text-muted">
-            Customer-owned hostnames route to the public publication. The API remains on AWS.
-          </p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">Routing</p>
+          <h1 className="mt-1 text-xl font-semibold tracking-[-0.035em]">Publication domains</h1>
         </div>
         <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-muted sm:block">
           Vercel edge / AWS state
         </span>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-        <div className="mx-auto max-w-5xl space-y-5">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-7 xl:p-10">
+        <div className="mx-auto max-w-[1400px] space-y-5">
           <Card className="border-border bg-elevated shadow-none">
             <CardContent className="p-5">
               <form

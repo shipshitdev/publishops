@@ -2,21 +2,21 @@
 @source "../../../node_modules/@shipshitdev/ui/dist";
 
 :root {
-  --bg-primary: #ffffff;
-  --bg-secondary: #fafaf8;
-  --bg-tertiary: #f5f5f0;
+  --bg-primary: #f6f5f1;
+  --bg-secondary: #eeece6;
+  --bg-tertiary: #e7e4dc;
   --bg-elevated: #ffffff;
-  --bg-hover: #f0f0eb;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --bg-hover: #e5e2da;
+  --text-primary: #181915;
+  --text-secondary: #55584f;
+  --text-muted: #858a80;
 }
 
 @theme {
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-strong: rgba(0, 0, 0, 0.15);
-  --color-accent: #c63a1f;
-  --color-accent-hover: #c63a1f;
+  --color-border: rgba(24, 25, 21, 0.11);
+  --color-border-strong: rgba(24, 25, 21, 0.22);
+  --color-accent: #cf351e;
+  --color-accent-hover: #b92f1b;
   --color-accent-foreground: #ffffff;
   --color-success: #08783e;
   --color-warning: #995000;
@@ -69,9 +69,10 @@
   body {
     min-height: 100vh;
     margin: 0;
-    background:
-      radial-gradient(circle at top, rgba(229, 75, 44, 0.035), transparent 40rem), var(--bg-primary);
+    background: var(--bg-primary);
     color: var(--text-primary);
+    font-size: 14px;
+    text-rendering: optimizeLegibility;
   }
 
   a {

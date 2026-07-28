@@ -56,7 +56,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div className="flex h-screen overflow-hidden max-sm:flex-col">
+      <div className="flex h-dvh overflow-hidden max-sm:flex-col">
         <div className="shrink-0 border-b border-border bg-secondary sm:hidden">
           <div className="flex h-14 items-center gap-2 px-3">
             <div className="flex h-8 w-8 items-center justify-center bg-accent text-accent-foreground">
@@ -104,38 +104,38 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
 
-        <aside className="hidden w-[248px] shrink-0 flex-col border-r border-border bg-secondary sm:flex">
-          <div className="flex items-center gap-2.5 border-b border-border px-4 py-4">
-            <div className="flex h-8 w-8 items-center justify-center bg-accent text-accent-foreground">
+        <aside className="hidden w-[272px] shrink-0 flex-col border-r border-border bg-secondary sm:flex">
+          <div className="flex min-h-[84px] items-center gap-3 border-b border-border px-5">
+            <div className="flex h-10 w-10 items-center justify-center bg-accent text-accent-foreground">
               <RelayMark />
             </div>
             <div>
-              <span className="block text-sm font-semibold tracking-[-0.02em] text-primary">
+              <span className="block text-base font-semibold tracking-[-0.03em] text-primary">
                 PublishOps
               </span>
-              <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
-                Operator / Control Plane
+              <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+                Human control plane
               </span>
             </div>
           </div>
 
-          <div className="space-y-1 px-2 py-3">
-            <Button asChild className="h-9 w-full justify-start rounded-md text-[12px]">
+          <div className="space-y-2 border-b border-border px-3 py-4">
+            <Button asChild className="h-11 w-full justify-start rounded-md text-sm">
               <a href="/new-task">
-                ＋ New issue <kbd className="ml-auto font-mono text-[9px] opacity-60">⌘N</kbd>
+                ＋ New issue <kbd className="ml-auto font-mono text-[10px] opacity-60">⌘N</kbd>
               </a>
             </Button>
             <Button
               variant="ghost"
               onClick={() => setSearchOpen(true)}
-              className="h-9 w-full justify-start text-[12px]"
+              className="h-10 w-full justify-start text-sm"
             >
-              ⌕ Search <kbd className="ml-auto font-mono text-[9px] text-muted">⌘K</kbd>
+              ⌕ Search <kbd className="ml-auto font-mono text-[10px] text-muted">⌘K</kbd>
             </Button>
           </div>
 
-          <nav aria-label="Workspace navigation" className="mt-2 space-y-0.5 px-2">
-            <p className="px-3 pb-2 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-muted">
+          <nav aria-label="Workspace navigation" className="mt-5 space-y-1 px-3">
+            <p className="px-3 pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
               Publication
             </p>
             {navigation.map((item) => (
@@ -143,30 +143,30 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={[
-                  'flex items-center justify-between rounded-md px-3 py-2.5 text-[12px] text-secondary transition hover:bg-hover hover:text-primary',
+                  'flex min-h-11 items-center justify-between rounded-md px-3 text-sm text-secondary transition hover:bg-hover hover:text-primary',
                   pathname === item.href ? 'bg-elevated font-semibold text-primary shadow-sm' : '',
                 ].join(' ')}
               >
                 <span>{item.label}</span>
-                <span className="font-mono text-[8px] uppercase tracking-[0.08em] text-muted">
+                <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-muted">
                   {item.caption}
                 </span>
               </a>
             ))}
           </nav>
 
-          <div className="mt-auto border-t border-border p-3">
-            <div className="flex items-center gap-2 rounded-md bg-elevated px-3 py-2">
+          <div className="mt-auto border-t border-border p-4">
+            <div className="flex items-center gap-3 rounded-md border border-border bg-elevated px-3 py-3">
               <span className="h-2 w-2 rounded-full bg-success" />
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-medium">Approval gate active</p>
-                <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
+                <p className="truncate text-xs font-semibold">Human approval enforced</p>
+                <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-muted">
                   No autonomous sends
                 </p>
               </div>
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 px-2">
-              <p className="min-w-0 truncate font-mono text-[8px] text-muted">
+            <div className="mt-3 flex items-center justify-between gap-2 px-1">
+              <p className="min-w-0 truncate text-[10px] text-muted">
                 {session?.user.email ?? 'operator'}
               </p>
               <button
@@ -175,14 +175,16 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                   await signOut();
                   window.location.assign('/sign-in');
                 }}
-                className="font-mono text-[8px] uppercase tracking-[0.1em] text-muted hover:text-primary"
+                className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted hover:text-primary"
               >
                 Sign out
               </button>
             </div>
           </div>
         </aside>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-primary">{children}</div>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-primary">
+          {children}
+        </main>
       </div>
 
       {searchOpen
