@@ -4,6 +4,7 @@ const styles = {
   APPROVED: 'border-success/30 bg-success/10 text-success',
   SCHEDULED: 'border-agent/30 bg-agent/10 text-agent',
   PUBLISHED: 'border-done/30 bg-done/10 text-done',
+  ARCHIVED: 'border-border-strong bg-secondary text-muted',
 } as const;
 
 export function StatusBadge({ status }: { status: keyof typeof styles }) {
