@@ -11,8 +11,26 @@ type IssuePageProps = {
 export async function generateMetadata({ params }: IssuePageProps): Promise<Metadata> {
   const { slug } = await params;
   const issue = await getPublishedIssue(slug);
+  const description = issue?.previewText ?? issue?.subtitle ?? undefined;
+
   return issue
-    ? { title: issue.title, description: issue.previewText ?? issue.subtitle ?? undefined }
+    ? {
+        title: issue.title,
+        description,
+        alternates: { canonical: `/issues/${issue.slug}` },
+        openGraph: {
+          title: issue.title,
+          description,
+          type: 'article',
+          url: `/issues/${issue.slug}`,
+          publishedTime: issue.publishedAt ?? undefined,
+        },
+        twitter: {
+          card: 'summary_large_image',
+          title: issue.title,
+          description,
+        },
+      }
     : { title: 'Edition not found' };
 }
 

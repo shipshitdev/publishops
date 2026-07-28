@@ -42,14 +42,14 @@ Output goes to `apps/api/dist/`. Start with `bun run --cwd apps/api start`.
 
 ## Deploy
 
-Production runs on the shared `api.shipshit.dev` EC2 host behind Caddy, with a
+Production runs on the shared shipshit.dev EC2 host behind Caddy, with a
 private PostgreSQL RDS database. The multi-stage Bun image runs as the non-root
 `bun` user and verifies the RDS certificate chain.
 
 Build the image:
 
 ```bash
-docker build -f apps/api/Dockerfile -t relaypress-api .
+docker build -f apps/api/Dockerfile -t api-publishops-dev .
 ```
 
 The production workflow builds an immutable image, uploads it to the encrypted
@@ -61,10 +61,11 @@ Systems Manager. The host:
 - serves Better Auth at `/api/auth/*`, backed by the same private RDS database;
 - applies Prisma migrations to the `relaypress` logical database;
 - health-checks a candidate container before cutover;
-- swaps only the `relaypress-api` container and rolls it back if health fails;
+- swaps only the `api-publishops-dev` container and rolls it back if health fails;
 - reloads the existing shared Caddy configuration without editing it.
 
-The `api.shipshit.dev -> relaypress-api:3006` route is host configuration. Its
+The `api.publishops.dev -> api-publishops-dev:3006` route is host configuration.
+`api.shipshit.dev` remains a temporary compatibility alias. The
 canonical fragment is tracked at `deploy/aws/Caddyfile.fragment`, but application
 deploys do not rewrite `/etc/caddy/Caddyfile`.
 

@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-relaypress-api-production
+  group: deploy-api-publishops-dev-production
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
       ARTIFACT_BUCKET: relaypress-production-deploy-948918267147-us-west-1
       AWS_REGION: us-west-1
       INSTANCE_ID: i-00e74422e719396c3
-      IMAGE_NAME: relaypress-api
+      IMAGE_NAME: api-publishops-dev
     steps:
       - uses: actions/checkout@v4
 
@@ -45,11 +45,11 @@ jobs:
       - name: Upload immutable image artifact
         run: |
           set -euo pipefail
-          artifact_file="${RUNNER_TEMP}/relaypress-api-${GITHUB_SHA}.tar.gz"
+          artifact_file="${RUNNER_TEMP}/api-publishops-dev-${GITHUB_SHA}.tar.gz"
           docker save "${IMAGE_NAME}:${GITHUB_SHA}" | gzip >"$artifact_file"
           aws s3 cp \
             "$artifact_file" \
-            "s3://${ARTIFACT_BUCKET}/images/relaypress-api-${GITHUB_SHA}.tar.gz" \
+            "s3://${ARTIFACT_BUCKET}/images/api-publishops-dev-${GITHUB_SHA}.tar.gz" \
             --only-show-errors
 
       - name: Upload host deploy script
@@ -63,7 +63,7 @@ jobs:
       - name: Deploy through Systems Manager
         run: |
           set -euo pipefail
-          image_key="images/relaypress-api-${GITHUB_SHA}.tar.gz"
+          image_key="images/api-publishops-dev-${GITHUB_SHA}.tar.gz"
           script_key="scripts/deploy-relaypress-${GITHUB_SHA}.sh"
           parameters="$(
             jq -cn \
@@ -131,7 +131,7 @@ jobs:
               --retry 12 \
               --retry-all-errors \
               --retry-delay 5 \
-              https://api.shipshit.dev/health
+              https://api.publishops.dev/health
           )"
           jq -e \
             '.status == "ok" and .mode == "production" and .providers.postgres == true' \

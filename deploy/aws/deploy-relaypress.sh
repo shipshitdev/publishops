@@ -12,13 +12,13 @@ if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
   echo "Expected a full lowercase Git SHA as the second argument" >&2
   exit 2
 fi
-if [[ "$image_key" != "images/relaypress-api-${sha}.tar.gz" ]]; then
+if [[ "$image_key" != "images/api-publishops-dev-${sha}.tar.gz" ]]; then
   echo "Image key does not match the requested Git SHA" >&2
   exit 2
 fi
 
-readonly image="relaypress-api:${sha}"
-readonly container="relaypress-api"
+readonly image="api-publishops-dev:${sha}"
+readonly container="api-publishops-dev"
 readonly candidate="${container}-candidate"
 readonly previous="${container}-previous"
 readonly network="shipshit"
@@ -30,7 +30,7 @@ readonly artifact_directory="/var/lib/relaypress"
 install -d -m 700 "$environment_directory" "$artifact_directory"
 umask 077
 temporary_environment="$(mktemp "${environment_directory}/production.env.XXXXXX")"
-artifact_file="$(mktemp "${artifact_directory}/relaypress-api.XXXXXX.tar.gz")"
+artifact_file="$(mktemp "${artifact_directory}/api-publishops-dev.XXXXXX.tar.gz")"
 trap 'rm -f "$temporary_environment" "$artifact_file"' EXIT
 
 reclaim_docker_space() {
@@ -138,7 +138,7 @@ docker run -d \
   --pids-limit 256 \
   --security-opt no-new-privileges:true \
   --cap-drop ALL \
-  --label "dev.shipshit.service=relaypress-api" \
+  --label "dev.shipshit.service=api-publishops-dev" \
   --log-driver json-file \
   --log-opt max-size=10m \
   --log-opt max-file=3 \
@@ -206,8 +206,8 @@ fi
 external_healthy=false
 for _ in $(seq 1 30); do
   if curl --fail --silent --show-error --max-time 5 \
-    --resolve "api.shipshit.dev:443:127.0.0.1" \
-    "https://api.shipshit.dev/health" >/dev/null 2>&1
+    --resolve "api.publishops.dev:443:127.0.0.1" \
+    "https://api.publishops.dev/health" >/dev/null 2>&1
   then
     external_healthy=true
     break
