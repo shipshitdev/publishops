@@ -59,7 +59,7 @@ export default function OverviewPage() {
           value: overview.data.paidSubscribers.toLocaleString(),
           detail:
             overview.data.subscribers > 0
-              ? `${((overview.data.paidSubscribers / overview.data.subscribers) * 100).toFixed(1)}% conversion`
+              ? `${((overview.data.paidSubscribers / overview.data.subscribers) * 100).toFixed(1)}% conversion · ${overview.data.complimentarySubscribers} gifted`
               : 'No paid members yet',
         },
         {

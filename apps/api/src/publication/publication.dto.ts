@@ -112,6 +112,21 @@ export class AddDomainDto {
   hostname!: string;
 }
 
+export class CreateGiftInvitationDto {
+  @IsEmail()
+  email!: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 120)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 500)
+  message?: string;
+}
+
 export class McpRequestDto {
   @IsString()
   jsonrpc!: '2.0';

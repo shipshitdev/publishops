@@ -11,6 +11,7 @@ const navigation = [
   { href: '/new-task', label: 'New issue', caption: 'compose' },
   { href: '/search', label: 'Issues', caption: 'library' },
   { href: '/inbox', label: 'Approvals', caption: 'authority' },
+  { href: '/members', label: 'Members', caption: 'audience' },
   { href: '/domains', label: 'Domains', caption: 'routing' },
   { href: '/activities', label: 'Activity', caption: 'audit' },
 ] as const;

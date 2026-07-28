@@ -34,6 +34,15 @@ enum SubscriberStatus {
 enum SubscriberTier {
   FREE
   PAID
+  COMPLIMENTARY
+}
+
+enum GiftInvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+  FAILED
 }
 
 enum DeliveryStatus {
@@ -53,44 +62,45 @@ enum PublicationDomainStatus {
 }
 
 model Publication {
-  id          String       @id @default(cuid())
-  name        String
-  slug        String       @unique
-  description String
-  domain      String?
-  domains     PublicationDomain[]
-  issues      Issue[]
-  subscribers Subscriber[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id              String              @id @default(cuid())
+  name            String
+  slug            String              @unique
+  description     String
+  domain          String?
+  domains         PublicationDomain[]
+  issues          Issue[]
+  subscribers     Subscriber[]
+  giftInvitations GiftInvitation[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
 }
 
 model PublicationDomain {
-  id             String                  @id @default(cuid())
-  publicationId  String
-  publication    Publication             @relation(fields: [publicationId], references: [id], onDelete: Cascade)
-  hostname       String                  @unique
-  status         PublicationDomainStatus @default(PENDING)
-  isPrimary      Boolean                 @default(false)
-  verification   Json?
-  dnsRecords     Json?
-  lastCheckedAt  DateTime?
-  verifiedAt     DateTime?
-  error          String?
-  createdAt      DateTime                @default(now())
-  updatedAt      DateTime                @updatedAt
+  id            String                  @id @default(cuid())
+  publicationId String
+  publication   Publication             @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  hostname      String                  @unique
+  status        PublicationDomainStatus @default(PENDING)
+  isPrimary     Boolean                 @default(false)
+  verification  Json?
+  dnsRecords    Json?
+  lastCheckedAt DateTime?
+  verifiedAt    DateTime?
+  error         String?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
 
   @@index([publicationId, status])
 }
 
 model Issue {
-  id               String         @id @default(cuid())
+  id               String          @id @default(cuid())
   publicationId    String
-  publication      Publication    @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  publication      Publication     @relation(fields: [publicationId], references: [id], onDelete: Cascade)
   slug             String
   title            String
   subtitle         String?
-  status           IssueStatus    @default(DRAFT)
+  status           IssueStatus     @default(DRAFT)
   scheduledAt      DateTime?
   publishedAt      DateTime?
   latestRevisionId String?
@@ -98,8 +108,8 @@ model Issue {
   sources          Source[]
   approvals        Approval[]
   releases         Release[]
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   @@unique([publicationId, slug])
   @@index([publicationId, status, publishedAt])
@@ -151,37 +161,64 @@ model Approval {
 }
 
 model Release {
-  id                String         @id @default(cuid())
+  id                String        @id @default(cuid())
   issueId           String
-  issue             Issue          @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  issue             Issue         @relation(fields: [issueId], references: [id], onDelete: Cascade)
   revisionId        String
-  revision           IssueRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
-  checksum           String         @unique
+  revision          IssueRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  checksum          String        @unique
   resendBroadcastId String?
-  deliveries         Delivery[]
-  publishedAt        DateTime       @default(now())
+  deliveries        Delivery[]
+  publishedAt       DateTime      @default(now())
 
   @@index([issueId, publishedAt])
 }
 
 model Subscriber {
-  id                   String           @id @default(cuid())
-  publicationId        String
-  publication          Publication      @relation(fields: [publicationId], references: [id], onDelete: Cascade)
-  email                String
-  name                 String?
-  status               SubscriberStatus @default(ACTIVE)
-  tier                 SubscriberTier   @default(FREE)
-  consentAt            DateTime
-  consentSource        String
-  resendContactId      String?
-  stripeCustomerId     String?          @unique
-  stripeSubscriptionId String?          @unique
-  createdAt            DateTime         @default(now())
-  updatedAt            DateTime         @updatedAt
+  id                      String           @id @default(cuid())
+  publicationId           String
+  publication             Publication      @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  email                   String
+  name                    String?
+  status                  SubscriberStatus @default(ACTIVE)
+  tier                    SubscriberTier   @default(FREE)
+  consentAt               DateTime
+  consentSource           String
+  resendContactId         String?
+  stripeCustomerId        String?          @unique
+  stripeSubscriptionId    String?          @unique
+  complimentaryGrantedAt  DateTime?
+  complimentaryGrantedBy  String?
+  acceptedGiftInvitations GiftInvitation[]
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
 
   @@unique([publicationId, email])
   @@index([publicationId, status, tier])
+}
+
+model GiftInvitation {
+  id                   String               @id @default(cuid())
+  publicationId        String
+  publication          Publication          @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  email                String
+  name                 String?
+  message              String?
+  tokenHash            String               @unique
+  status               GiftInvitationStatus @default(PENDING)
+  giftedBy             String
+  monthlyValueCents    Int                  @default(1200)
+  currency             String               @default("EUR")
+  expiresAt            DateTime
+  acceptedAt           DateTime?
+  acceptedSubscriberId String?
+  acceptedSubscriber   Subscriber?          @relation(fields: [acceptedSubscriberId], references: [id], onDelete: SetNull)
+  emailProviderId      String?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  @@index([publicationId, status, createdAt])
+  @@index([publicationId, email, status])
 }
 
 model Delivery {
@@ -203,11 +240,11 @@ model Delivery {
 }
 
 model WebhookEvent {
-  id         String   @id @default(cuid())
-  provider   String
-  externalId String
-  type       String
-  payload    Json
+  id          String   @id @default(cuid())
+  provider    String
+  externalId  String
+  type        String
+  payload     Json
   processedAt DateTime @default(now())
 
   @@unique([provider, externalId])
