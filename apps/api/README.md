@@ -72,9 +72,12 @@ deploys do not rewrite `/etc/caddy/Caddyfile`.
 Do not bake secrets into the image or add the API as a Vercel project.
 
 The operator proxies `/api/auth/*` to this API so Better Auth cookies remain
-same-origin on the operator domain. Production signup is restricted by
-`BETTER_AUTH_ALLOWED_EMAILS`; operator requests use the authenticated session,
-while agents continue to authenticate directly with `PUBLISHOPS_AGENT_TOKEN`.
+same-origin on the operator domain. Public operator signup is closed at that
+frontend proxy, and the API retains `BETTER_AUTH_ALLOWED_EMAILS` as a second
+boundary. Paid checkout must provision an isolated workspace before it can
+create a new operator; newsletter membership never grants control-plane access.
+Operator requests use the authenticated session, while agents continue to
+authenticate directly with `PUBLISHOPS_AGENT_TOKEN`.
 Verification and password-reset mail use `AUTH_EMAIL_FROM`; newsletter delivery
 continues to use the separate `RESEND_FROM` identity.
 Human approval endpoints accept operator sessions only; bearer agent credentials
