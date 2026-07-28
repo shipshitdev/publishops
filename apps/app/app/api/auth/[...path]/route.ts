@@ -4,6 +4,10 @@ type ProxyContext = {
   params: Promise<{ path: string[] }>;
 };
 
+function isOperatorSignupRequest(method: string, path: string[]): boolean {
+  return method === 'POST' && path[0] === 'sign-up';
+}
+
 function copyRequestHeaders(request: Request): Headers {
   const headers = new Headers();
   for (const name of ['content-type', 'cookie', 'origin', 'user-agent']) {
@@ -32,6 +36,17 @@ function copyResponseHeaders(source: Headers): Headers {
 }
 
 async function proxy(request: Request, context: ProxyContext) {
+  const { path } = await context.params;
+  if (isOperatorSignupRequest(request.method, path)) {
+    return NextResponse.json(
+      {
+        code: 'OPERATOR_SIGNUP_CLOSED',
+        message: 'A paid PublishOps workspace is required before operator account creation.',
+      },
+      { status: 403 },
+    );
+  }
+
   const apiUrl = process.env.API_URL;
   if (!apiUrl) {
     return NextResponse.json(
@@ -40,7 +55,6 @@ async function proxy(request: Request, context: ProxyContext) {
     );
   }
 
-  const { path } = await context.params;
   const incomingUrl = new URL(request.url);
   const target = new URL(`api/auth/${path.join('/')}`, `${apiUrl.replace(/\/$/, '')}/`);
   target.search = incomingUrl.search;

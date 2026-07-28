@@ -104,9 +104,9 @@ export default function SignInPage() {
           </form>
 
           <p className="mt-6 text-center text-[10px] text-muted">
-            First time here?{' '}
+            Need a workspace?{' '}
             <Link href="/sign-up" className="font-semibold text-agent">
-              Create the operator account
+              View paid access
             </Link>
           </p>
         </CardContent>
