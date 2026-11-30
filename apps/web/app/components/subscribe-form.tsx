@@ -66,7 +66,7 @@ export function SubscribeForm({ paid = false }: SubscribeFormProps) {
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder="you@company.com"
-        className="min-h-12 min-w-0 flex-1 border border-border-strong bg-elevated px-4 font-sans text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+        className="min-h-12 min-w-0 flex-1 border border-border-strong bg-elevated px-4 font-sans text-sm text-primary caret-[var(--text-primary)] outline-none transition placeholder:text-muted placeholder:opacity-100 focus:border-accent focus:ring-2 focus:ring-accent/20"
       />
       <button
         type="submit"
